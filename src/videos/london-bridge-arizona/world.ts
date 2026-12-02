@@ -1,17 +1,17 @@
-// The whole place as one three.js scene: sky, river, banks, town, the chain bridge (deck, rails, hangers, chains,
-// backstays, anchors, bunting, flags) deformed every frame from the story physics, the park swing, smoke, clouds
-// and the cast. update(id, f, camera) poses everything for shot `id` at frame f (pure function of id + f).
+// The whole place as one three.js scene: sky, river (Thames in shots 1-4, the Lake Havasu canal in
+// shots 5-10), banks, London town, the granite arch bridge (5 arches, 1831), the Arizona desert east of
+// town, and the cast. update(id, f, camera) poses everything for shot `id` at frame f (pure function of id + f).
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
-import { Batch, Strand, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, rep, ctex, planksHD, beamHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD } from "./paint";
-import { Pen, fxSign, fxApothecary } from "./toon";
+import { Batch, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
+import { beam, bed, ctex, stoneHD, cobbleHD, grassHD, waterNear, waterFar, cloudHD } from "./paint";
+import { Pen } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
 import { NOINK } from "./ink";
-import { Pool, Actor, Fx, stage, snapFx, splashFx, creakFx, SIGN_AT, SU_SWING } from "./cast";
-import { FPS, D0, SHOTS, PARK, FIELD, GATE, ANCHOR, SNAP, camAt, bridgeState, deckY, dropW, shapeZ, snapEnd, front, BridgeState, V3, smooth, FOREGROUND, ShotDef } from "./story";
+import { Pool, Actor, Fx, stage } from "./cast";
+import { FPS, D0, SHOTS, GATE, camAt, bridgeState, BridgeState, V3, smooth, FOREGROUND, ShotDef } from "./story";
 
 // ---------------- assets ----------------
 const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree_cone", "tree-high-round", "tree", "plant_bushLarge", "plant_bushDetailed",
@@ -27,27 +27,31 @@ export const loadKit = () => {
   return kitP;
 };
 
-// ---------------- bridge geometry constants ----------------
-const NZ = 121; // deck samples every 0.5 m from z = -30 to 30
-const ZS = Array.from({ length: NZ }, (_, j) => -30 + j * 0.5);
-const POSTS = Array.from({ length: 41 }, (_, k) => -30 + k * 1.5);
-const HANG = Array.from({ length: 35 }, (_, k) => -25.5 + k * 1.5);
-const CZ = Array.from({ length: 73 }, (_, k) => -27 + k * 0.75);
-const FLAGS = Array.from({ length: 47 }, (_, k) => -25.3 + k * 1.1);
-const catY = (z: number) => 8.5 + 8.1 * (z / 27) ** 2; // lowest link 2.5 m over the planks, clear of the faces
-export const chainY = (z: number, b: BridgeState) => {
-  const intact = catY(z) + b.bounce * shapeZ(z) * 0.85, k = b.drop * dropW(z);
-  return intact + (deckY(z, b) + 0.3 - intact) * k;
-};
-export const BOLT: V3 = [ANCHOR[0], ANCHOR[1] + 0.24, ANCHOR[2]];
-const TOP = 16.6;
+// ---------------- granite arch bridge (London Bridge 1831: 5 semi-elliptical arches) ----------------
+// Deck spans z -30..30 at y = D0; 4 piers at z = -18, -6, 6, 18; 5 arch openings of 12 m each.
+// Each arch is a stone plate (extruded shape with a semi-elliptical hole) at x = +/-2.1..2.5.
+const PIERS = [-18, -6, 6, 18];
+const ARCH_CENTERS = [-24, -12, 0, 12, 24];
+const ARCH_HALF = 6; // half-span
+const ARCH_RISE = 4.2; // springing (y 0.8) -> crown (y 5.0)
+const ARCH_SPRING = 0.8;
+const archGeo = (() => {
+  const shape = new THREE.Shape();
+  shape.moveTo(-ARCH_HALF, ARCH_SPRING);
+  shape.lineTo(-ARCH_HALF, 5.4);
+  shape.lineTo(ARCH_HALF, 5.4);
+  shape.lineTo(ARCH_HALF, ARCH_SPRING);
+  shape.closePath();
+  const hole = new THREE.Path();
+  hole.absellipse(0, ARCH_SPRING, ARCH_HALF, ARCH_RISE, 0, Math.PI, false);
+  hole.closePath();
+  shape.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false });
+  const uv = g.attributes.uv as THREE.BufferAttribute; // shape coords are metres: tile the stone every 4 m
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.25, uv.getY(i) * 0.25);
+  return g;
+})();
 
-const beamBetween = (a: THREE.Vector3, b: THREE.Vector3, th: number) => {
-  const g = new THREE.BoxGeometry(th, a.distanceTo(b), th);
-  const m = new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5),
-    new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()), V(1, 1, 1));
-  return g.applyMatrix4(m);
-};
 /** sun disc (solid, soft rim) and the flat golden halo (lighting.md 6 / depth.md 6.4: r50 13-26 % of the frame width) */
 const discTex = () => ctex("sunDisc", 128, 128, (g) => {
   const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
@@ -63,8 +67,7 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
   g.putImageData(im, 0, 0);
 });
 /** per-shot sun override (lighting.md 9.1 notes: front-light the town wide); story.ts ShotDef sunAz/sunEl win if present */
-// shot 12: the park is ringed by trees and houses, so a low sun ahead-right puts the whole lawn in their shadow
-const SUN_SHOT: Record<number, { az?: number; el?: number }> = { 2: { az: 120 }, 11: { az: -70, el: 8 }, 12: { az: -30, el: 18 } };
+const SUN_SHOT: Record<number, { az?: number; el?: number }> = { 2: { az: 120 } };
 const smokeTex = () => ctex("smoke", 256, 256, (g) => {
   const p = new Pen(g);
   for (const [x, y, r, c] of [[90, 150, 60, "#8f8d96"], [150, 120, 70, "#a3a1aa"], [170, 165, 55, "#8f8d96"], [120, 100, 50, "#b4b2ba"]] as const) p.ell(x, y, r, r * 0.85, c, 0);
@@ -92,7 +95,6 @@ export class World {
   private pool = new Pool();
   private actors: Actor[] = [];
   private fxs: Fx[] = [];
-  private swing: Actor;
   private hemi: THREE.HemisphereLight; private sun: THREE.DirectionalLight; private fill: THREE.DirectionalLight;
   private sky: THREE.Mesh; private skyMat: THREE.ShaderMaterial;
   private fog = new THREE.Fog("#bccbec", 25, 420);
@@ -101,16 +103,11 @@ export class World {
   private sunCache = new Map<number, THREE.Vector3>();
   private cloudMaps: Record<"day" | "golden" | "night", THREE.Texture[]>;
   private fgs: { o: THREE.Object3D; a: number; b: number }[] = [];
-  private deckTop: THREE.BufferGeometry; private deckSide: THREE.BufferGeometry;
-  private posts: THREE.InstancedMesh; private hangers: THREE.InstancedMesh; private ribs: THREE.InstancedMesh; private bunting: THREE.InstancedMesh;
-  private rails: Strand[] = []; private chains: Strand[] = []; private stays: Strand[] = [];
-  private boltA: THREE.Mesh; private boltB: THREE.Mesh; private eye: THREE.Mesh;
   private flags: THREE.Mesh[] = [];
   private smoke: { m: THREE.Mesh; mat: THREE.MeshLambertMaterial; top: V3; k: number }[] = [];
   private clouds: THREE.Mesh[] = [];
-  private sign = new THREE.Group();
-  private fieldBushes: THREE.Object3D[] = [];
-  private sprouts: THREE.Object3D[] = [];
+  private saleSign = new THREE.Group();
+  private digPiles = new THREE.Group();
   private frustum = new THREE.Frustum();
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
 
@@ -146,9 +143,9 @@ export class World {
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
     this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)) };
-    // 9 far ring clouds (bridge) + 5 nearer, lower, larger ones so the field/garden/square skies actually show
-    // cumulus instead of empty blue — the near ones sit east/south, in the field cameras' view (Lichères photo:
-    // big volumetric clouds fill the upper frame). [azimuth rad, distance m, height m, width m]
+    // 9 far ring clouds (bridge) + 5 nearer, lower, larger ones so the field/desert skies actually show
+    // cumulus instead of empty blue — the near ones sit east/south, in the desert cameras' view.
+    // [azimuth rad, distance m, height m, width m]
     const CLOUDS: [number, number, number, number][] = [
       ...Array.from({ length: 9 }, (_, i) => [(i / 9) * Math.PI * 2 + 0.3, 620 + (i % 3) * 60, 120 + (i % 4) * 38, 130 + (i % 4) * 30] as [number, number, number, number]),
       [0.15, 560, 180, 220], [0.5, 520, 200, 240], [0.85, 520, 160, 190], [1.57, 600, 190, 240], [2.6, 560, 180, 220],
@@ -168,13 +165,15 @@ export class World {
     M.cobble = lam("cobbleHD", () => ({ map: cobbleHD() }));
     M.wall = lam("wallHD", () => ({ map: stoneHD("wallHD", ["#c9bcaa", "#bfb19f", "#d1c5b4", "#b8aa97"], "#958776") }));
     M.cope = lam("copeHD", () => ({ map: stoneHD("copeHD", ["#e6dccd", "#ddd3c3", "#ece4d6", "#d6cbba"], "#aea293") }));
-    M.tower = lam("towerHD", () => ({ map: stoneHD("towerHD") }));
+    M.granite = lam("graniteHD", () => ({ map: stoneHD("graniteHD", ["#b9b3a8", "#a8a29a", "#c4beb2", "#9d978c"], "#8a8378") }));
     // iron: a coloured dark (navy, L* 16-22 in shade, never black) with one soft metal highlight (lighting.md 9.3)
     M.iron = twoTone(new THREE.MeshPhongMaterial({ color: "#3d414c", specular: "#8a8a8a", shininess: 60 }), 0.15);
-    M.steel = twoTone(new THREE.MeshPhongMaterial({ color: "#7d8088", specular: "#b0b0b0", shininess: 45 }), 0.15); // bolts + eyes
     M.wood = lam("wood", () => ({ map: beam() }));
     M.bed = lam("bed", () => ({ map: bed() }));
     M.sand = lam("sand", () => ({ color: "#e2c992" }));
+    M.road = lam("road", () => ({ color: "#b98d5f" }));
+    M.dirt = lam("dirt", () => ({ color: "#8a6a4a" }));
+    M.lamp = lam("lamp", () => ({ color: "#ffe2b0", emissive: "#ff9a3c", emissiveIntensity: 0.5 }));
     for (const s of [-1, 1]) {
       const zn = s * 30, zf = s * 900;
       b.add(s < 0 ? quadUp(-900, 900, zf, zn, 450, 217.5) : quadUp(-900, 900, zn, zf, 450, 217.5), M.grass);
@@ -186,109 +185,64 @@ export class World {
       b.add(boxGeo(V(-600, D0 - 0.05, s < 0 ? -30.6 : 29.4), V(600, D0 + 0.02, s < 0 ? -29.4 : 30.6), 2), M.cope);
     }
     b.add(quadUp(-900, 900, -30, 30, 225, 7.5, -0.6 - D0), M.bed);
-    // towers: twin stone columns on plinths, lintel, cornice, pyramid caps, iron saddles; flag poles
-    for (const zc of [-27, 27]) {
-      for (const xc of [-3.35, 3.35]) {
-        b.add(boxGeo(V(xc - 0.7, -0.6, zc - 0.8), V(xc + 0.7, 15.6, zc + 0.8), 2), M.tower);
-        b.add(boxGeo(V(xc - 0.95, -0.6, zc - 1.05), V(xc + 0.95, 1.1, zc + 1.05), 2), M.tower);
-        // string course nearly flush (1 cm): an 8 cm ledge top aliased into a lit dashed line in the low golden sun (f1350)
-        b.add(boxGeo(V(xc - 0.71, D0 + 3.0, zc - 0.81), V(xc + 0.71, D0 + 3.45, zc + 0.81), 2), M.cope);
-        const cap = new THREE.ConeGeometry(0.98, 1.5, 4); cap.rotateY(Math.PI / 4);
-        b.add(cap, M.tower, new THREE.Matrix4().makeTranslation(xc, 17.9 + 0.75, zc));
+    // ---- the granite arch bridge (static): piers, deck slab, roadway, parapets, lamp posts, flag poles ----
+    for (const zc of PIERS) b.add(boxGeo(V(-2.8, 0, zc - 0.9), V(2.8, 5.4, zc + 0.9), 2), M.granite);
+    b.add(boxGeo(V(-2.5, 5.4, -30), V(2.5, D0, 30), 2), M.granite); // deck slab
+    b.add(quadUp(-2.5, 2.5, -30, 30, 1.25, 15, 0.01), M.cobble); // roadway on the deck
+    for (const sx of [-1, 1]) {
+      b.add(boxGeo(V(sx * 2.5, D0, -30), V(sx * 2.78, D0 + 1.0, 30), 2), M.granite); // parapet
+      b.add(boxGeo(V(sx * 2.45, D0 + 1.0, -30), V(sx * 2.83, D0 + 1.15, 30), 2), M.cope); // coping
+      for (const zc of ARCH_CENTERS) { // lamp posts on the parapet
+        b.add(boxGeo(V(sx * 2.55, D0 + 1.15, zc - 0.06), V(sx * 2.67, D0 + 3.1, zc + 0.06), 1), M.iron);
+        b.add(boxGeo(V(sx * 2.5, D0 + 3.1, zc - 0.16), V(sx * 2.72, D0 + 3.4, zc + 0.16), 1), M.lamp);
       }
-      b.add(boxGeo(V(-4.05, 15.6, zc - 0.8), V(4.05, 17.4, zc + 0.8), 2, true), M.tower);
-      b.add(boxGeo(V(-4.3, 17.4, zc - 1.0), V(4.3, 17.9, zc + 1.0), 2, true), M.cope);
-      for (const x of [-2.7, 2.7]) b.add(boxGeo(V(x - 0.22, 16.25, zc - 0.92), V(x + 0.22, 16.95, zc + 0.92), 0, true), M.iron);
-      b.add(boxGeo(V(-0.07, 17.9, zc - 0.07), V(0.07, 21.4, zc + 0.07)), M.wood);
-      // anchorages on the bank behind each tower
-      for (const x of [-2.7, 2.7]) {
-        const za = Math.sign(zc) * 37;
-        b.add(boxGeo(V(x - 1.0, D0 - 0.4, za - 1.3), V(x + 1.0, D0 + 0.5, za + 1.3), 2), M.cope);
-        b.add(boxGeo(V(x - 0.45, D0 + 0.5, za - 0.6), V(x + 0.45, D0 + 0.58, za + 0.6)), M.iron);
-        for (const s of [-1, 1]) b.add(boxGeo(V(x + s * 0.15 - 0.045, D0 + 0.58, za - 0.22), V(x + s * 0.15 + 0.045, D0 + 1.02, za + 0.22)), M.iron);
-        if (!(x < 0 && za < 0)) {
-          const bolt = new THREE.CylinderGeometry(0.075, 0.075, 0.62, 10); bolt.rotateZ(Math.PI / 2);
-          b.add(bolt, M.steel, new THREE.Matrix4().makeTranslation(x, D0 + 0.86, za));
-          const eye = new THREE.TorusGeometry(0.17, 0.05, 8, 18); eye.rotateY(Math.PI / 2);
-          b.add(eye, M.steel, new THREE.Matrix4().makeTranslation(x, D0 + 0.86, za));
-        }
-      }
+      for (const zc of [-29, 29]) b.add(boxGeo(V(sx * 2.55, D0, zc - 0.05), V(sx * 2.65, D0 + 4.0, zc + 0.05), 1), M.iron); // flag poles
     }
-    // park swing set (frame only; the swing itself is a sprite hanging from the bar at PARK, travelling in x):
-    // top bar along z, one A-frame at each end (legs spread in x, wide enough that the arc stays inside both A's
-    // on screen), the seat midway between them
-    // (A's at z +-2.2 with legs +-3.0: the near A is close enough to the lens that the parent and the arc stay inside it)
-    for (const zz of [-2.2, 2.2]) for (const s of [-1, 1])
-      b.add(beamBetween(V(PARK[0], D0 + 3.0, PARK[2] + zz), V(PARK[0] + s * 3.0, D0, PARK[2] + zz), 0.15), M.wood);
-    b.add(beamBetween(V(PARK[0], D0 + 3.0, PARK[2] - 2.35), V(PARK[0], D0 + 3.0, PARK[2] + 2.35), 0.17), M.wood);
-    const sandG = new THREE.CircleGeometry(3.4, 32); sandG.rotateX(-Math.PI / 2);
-    b.add(sandG, M.sand, new THREE.Matrix4().makeTranslation(PARK[0], D0 + 0.012, PARK[2]));
     b.build(R);
+    // arch plates (extruded, rotated into the z-y plane): the outer stone faces of the bridge
+    for (const zc of ARCH_CENTERS) for (const sx of [1, -1]) {
+      const m = new THREE.Mesh(archGeo, M.granite);
+      m.rotation.y = Math.PI / 2;
+      m.position.set(sx > 0 ? 2.1 : -2.5, 0, zc);
+      m.castShadow = true; m.receiveShadow = true;
+      R.add(m);
+    }
     buildTown(R, kit, sightLines());
 
-    // ---- potato field east of town (Kentang Parmentier): furrow strips + potato bushes in rows,
-    // cypress row behind, PARIS sign at the gate; garden patch for the nobles' feast; sprouts near the
-    // square houses (visible only in shot 10, the twist). Bushes hide in shot 9 (the field is looted empty).
-    const fb = new Batch();
-    // plowed soil with real clod/ridge texture (furrowHD: #bb935f crowns, #3b2d27 grooves) — was flat #6b4a2f
-    const Mfur = lam("furrowHD", () => ({ map: furrowHD() }));
-    for (let i = 0; i < 12; i++) {
-      const x = FIELD[0] - 24 + i * 4.5;
-      // flat quads, NOT boxes: a box's vertical side faces away from the low golden sun and renders as a
-      // blue-violet stripe along every furrow (v1 frame 120; still visible with 0.04-high boxes). The ridge
-      // profile lives in the texture now. +0.012 m sits above the ground but below the blob shadows (0.018).
-      fb.add(quadUp(x - 1.25, x + 1.25, 48, 92, 1.25, 22, 0.012), Mfur);
-    }
-    fb.build(R);
-    const jit = (i: number, j: number) => ((((i * 37 + j * 17) % 10) / 10) - 0.5) * 0.6;
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) {
-      const o = kitClone(kit, "plant_bush", 0.55);
-      if (!o) continue;
-      o.position.set(FIELD[0] - 24 + i * 4.5 + jit(i, j), D0 + 0.1, 52 + j * 5);
-      o.rotation.y = (i * 7 + j * 3) % 6;
-      this.fieldBushes.push(o); R.add(o);
-    }
-    for (const [x, z] of [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [144, 46], [208, 46]] as const) {
-      const o = kitClone(kit, "tree_cone", 6);
-      if (!o) continue;
-      o.position.set(x, D0, z); R.add(o); // trees, not potato plants: they stay in shot 9 (was: hid with the bushes)
-    }
-    // ---- field dressing (realism pass, Dec 2026): the 27 s frame was empty flat green + lollipops. Deterministic
-    // jitter so every render matches. Hedgerow trees/bushes stay in shot 9 (only the potato bushes are looted).
+    // ---- Arizona desert east of town: sand (split so the river/canal stays open), dirt road, rocks,
+    // dry bushes, Lake Havasu houses, ranch fence; a distant farmhouse far south-east ----
+    const db = new Batch();
+    db.add(quadUp(140, 900, -60, -30, 190, 7.5, 0.012), M.sand);
+    db.add(quadUp(140, 900, 30, 170, 190, 35, 0.012), M.sand);
+    db.add(quadUp(148, 212, 55, 65, 16, 2.5, 0.014), M.road); // desert road the truck drives on
+    db.build(R);
     const dj = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
-    // cypress row along the field's east edge (frames the S6 wide)
-    for (let k = 0; k < 6; k++) {
-      const o = kitClone(kit, "tree_cone", 5 + dj(k + 40) * 2.5);
-      if (!o) continue;
-      o.position.set(214 + dj(k + 9) * 2, D0, 50 + k * 8); o.rotation.y = dj(k + 21) * 6; R.add(o);
+    // rocks scattered across the desert (deterministic jitter so every render matches)
+    {
+      const rb = new Batch();
+      for (let k = 0; k < 14; k++) {
+        const x = 152 + dj(k + 3) * 110, z = k % 2 ? -52 + dj(k + 11) * 18 : 40 + dj(k + 17) * 120;
+        const s = 0.5 + dj(k + 29) * 1.6;
+        rb.add(boxGeo(V(x - s / 2, D0 - 0.25, z - s / 2), V(x + s / 2, D0 - 0.25 + s * 0.7, z + s / 2), 2), M.granite);
+      }
+      rb.build(R);
     }
-    // oak variety cluster north of the field (breaks the identical-lollipop row)
-    for (const [nm, x, z, h] of [["tree_oak", 140, 104, 8], ["tree_detailed", 156, 108, 9], ["tree_fat", 172, 104, 7.5],
-      ["tree_oak", 196, 108, 8.5], ["tree_detailed", 210, 102, 7], ["tree_oak", 228, 106, 9]] as const) {
-      const o = kitClone(kit, nm as string, h as number);
+    for (let k = 0; k < 10; k++) {
+      const o = kitClone(kit, "plant_bush", 0.8 + dj(k + 50) * 0.7);
       if (!o) continue;
-      o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number) * 6; R.add(o);
+      const z = k % 2 ? -48 + dj(k + 61) * 14 : 42 + dj(k + 71) * 110;
+      o.position.set(155 + dj(k + 81) * 100, D0, z); o.rotation.y = dj(k + 91) * 6; R.add(o);
     }
-    // dense dark treeline closing the east + north horizons (Aisne photo: a solid dark tree wall at the horizon,
-    // not empty pale hills) — cypress + oak alternating, tall
-    for (let k = 0; k < 11; k++) {
-      const o = kitClone(kit, k % 2 ? "tree_oak" : "tree_cone", (k % 2 ? 8 : 9) + dj(k + 100) * 3);
-      if (!o) continue;
-      o.position.set(250 + dj(k + 100) * 8, D0, 58 + k * 7); o.rotation.y = dj(k + 55) * 6; R.add(o);
+    // Lake Havasu City houses under construction (shot 5 wide)
+    {
+      const hb = new Batch();
+      house(hb, 188, 80, Math.PI / 2, 8, 7, 6, 0);
+      house(hb, 208, 96, -Math.PI / 2, 9, 8, 6, 0);
+      house(hb, 170, 98, 0, 8, 7, 5, 0);
+      house(hb, 254, 143, -Math.PI / 2, 9, 8, 7, 0); // distant farmhouse far south-east
+      hb.build(R);
     }
-    for (let k = 0; k < 5; k++) {
-      const o = kitClone(kit, "tree_cone", 8 + dj(k + 200) * 2);
-      if (!o) continue;
-      o.position.set(155 + k * 11, D0, 122 + dj(k + 77) * 3); o.rotation.y = dj(k + 31) * 6; R.add(o);
-    }
-    // hedgerow bushes along the fence + field corners
-    for (const [nm, x, z, h] of [["plant_bushDetailed", 147, 52, 1.3], ["plant_bushLarge", 147, 70, 1.5], ["plant_bush", 147, 88, 1.2],
-      ["plant_bushDetailed", 212, 50, 1.4], ["plant_bushLarge", 212, 92, 1.6], ["plant_bush", 148, 98, 1.3], ["plant_bushDetailed", 206, 100, 1.2]] as const) {
-      const o = kitClone(kit, nm as string, h as number);
-      if (!o) continue;
-      o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number + z as number) * 6; R.add(o);
-    }
-    // wooden fence along the field's west + south edges (ref-kentang-490): posts every ~3.25 m, two rails
+    // wooden fence along the desert's west + south edges (ranch fence)
     {
       const fence = new Batch();
       const post = (x: number, z: number) => fence.add(boxGeo(V(x - 0.06, D0, z - 0.06), V(x + 0.06, D0 + 1.1, z + 0.06), 1), M.wood);
@@ -304,62 +258,64 @@ export class World {
       }
       fence.build(R);
     }
-    // farmhouse with a red roof far south-east (~11 deg off the S10 wide axis: visible at the frame edge,
-    // clear of the sampled sight lines so house() keeps it)
-    {
-      const fhb = new Batch();
-      house(fhb, 254, 143, -Math.PI / 2, 9, 8, 7, 0);
-      fhb.build(R);
-    }
-    // nobles' garden patch at the field's west edge (shot 4): hedges + flowers
-    for (const [x, z] of [[156, 54], [164, 54]] as const) {
-      const o = kitClone(kit, "hedge", 0.9);
-      if (!o) continue;
-      o.position.set(x, D0, z); R.add(o);
-    }
-    for (const [nm, x, z] of [["flower_redA", 158, 58], ["flower_yellowA", 161, 59], ["flower_purpleA", 163, 57.5], ["flower_redA", 159.5, 60]] as const) {
-      const o = kitClone(kit, nm as string, 0.5);
-      if (!o) continue;
-      o.position.set(x as number, D0, z as number); R.add(o);
-    }
-    // sprouted gardens near the square houses (shot 10 only)
-    for (const [x, z] of [[-8, 46], [8, 47], [-12, 52], [12, 50], [6, 54], [-6, 55]] as const) {
-      const o = kitClone(kit, "plant_bush", 0.45);
-      if (!o) continue;
-      o.position.set(x, D0, z); o.visible = false; this.sprouts.push(o); R.add(o);
-    }
-    // PARIS sign at the field gate (faces west, toward town)
-    const parisTex = ctex("parisSign", 700, 300, (g) => {
+    // LAKE HAVASU sign at the desert gate (double-sided: readable from the town side and the desert side)
+    const havasuTex = ctex("havasuSign", 700, 300, (g) => {
       g.fillStyle = "#8a5a3a"; g.fillRect(0, 0, 700, 300);
       g.fillStyle = "#f6ecd2"; g.fillRect(14, 14, 672, 272);
-      g.fillStyle = "#2e2a36"; g.font = "bold 150px serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("PARIS", 350, 158);
+      g.fillStyle = "#2e2a36"; g.font = "bold 96px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("LAKE HAVASU", 350, 118);
+      g.font = "bold 52px serif"; g.fillText("CITY • ARIZONA", 350, 218);
     });
-    const parisBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.73),
-      new THREE.MeshBasicMaterial({ map: parisTex, color: 0xe6e6e6 }));
-    parisBoard.layers.set(NOINK);
-    parisBoard.position.set(GATE[0], D0 + 1.9, GATE[2]); parisBoard.rotation.y = -Math.PI / 2;
-    const parisBack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.79, 1.76), M.wood);
-    parisBack.position.set(GATE[0] + 0.04, D0 + 1.9, GATE[2]);
-    const parisPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 0.12), M.wood);
-    parisPost.position.set(GATE[0], D0 + 1.15, GATE[2]);
-    R.add(parisBoard, parisBack, parisPost);
-    // apothecary (mortar) sign in the square, on posts at the street side (faces -z, toward street cameras)
-    const apothBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.04),
-      new THREE.MeshBasicMaterial({ map: ctex("apothecary", 700, 520, (g) => fxApothecary(new Pen(g))), alphaTest: 0.5, color: 0xe6e6e6 }));
-    apothBoard.layers.set(NOINK);
-    apothBoard.position.set(-4.5, D0 + 2.1, 52);
-    apothBoard.rotation.y = Math.PI;
-    const apothBack = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.1, 0.06), M.wood);
-    apothBack.position.set(-4.5, D0 + 2.1, 52.04);
-    for (const s of [-1, 1]) {
-      const pp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), M.wood);
-      pp.position.set(-4.5 + s * 0.52, D0 + 1.1, 52); R.add(pp);
+    const havasuBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.73),
+      new THREE.MeshBasicMaterial({ map: havasuTex, color: 0xe6e6e6, side: THREE.DoubleSide }));
+    havasuBoard.layers.set(NOINK);
+    havasuBoard.position.set(GATE[0], D0 + 1.9, GATE[2]); havasuBoard.rotation.y = -Math.PI / 2;
+    const havasuBack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.79, 1.76), M.wood);
+    havasuBack.position.set(GATE[0] + 0.04, D0 + 1.9, GATE[2]);
+    const havasuPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 0.12), M.wood);
+    havasuPost.position.set(GATE[0], D0 + 1.15, GATE[2]);
+    R.add(havasuBoard, havasuBack, havasuPost);
+    // granite block stack near the south bridge end (construction material, shot 7)
+    {
+      const gb = new Batch();
+      gb.add(boxGeo(V(3.2, D0, 32.4), V(4.4, D0 + 0.7, 33.4), 2), M.granite);
+      gb.add(boxGeo(V(3.4, D0 + 0.7, 32.6), V(4.2, D0 + 1.4, 33.2), 2), M.granite);
+      gb.build(R);
     }
-    R.add(apothBoard, apothBack);
-    // wooden cupboard in the square (the child's cookie jar sits on top, shot 8) — west edge of the street, under the apothecary sign
-    const cup = new THREE.Mesh(boxGeo(V(-5.2, D0, 52.6), V(-4.0, D0 + 1.8, 53.1), 2), M.wood);
-    cup.castShadow = true; cup.receiveShadow = true; R.add(cup);
+    // DIJUAL sign at the square (shot 4 only): "Kota London pun memutuskan menjualnya" — $2.460.000 (STUDY.md)
+    const saleTex = ctex("saleSign", 700, 520, (g) => {
+      g.fillStyle = "#f6ecd2"; g.fillRect(0, 0, 700, 520);
+      g.strokeStyle = "#241726"; g.lineWidth = 14; g.strokeRect(14, 14, 672, 492);
+      g.fillStyle = "#2e2a36"; g.font = "bold 130px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("DIJUAL", 350, 150);
+      g.font = "bold 84px Arial, sans-serif"; g.fillText("$2.460.000", 350, 290);
+      g.font = "bold 44px Arial, sans-serif"; g.fillText("LONDON BRIDGE • 1968", 350, 410);
+    });
+    const saleBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.04),
+      new THREE.MeshBasicMaterial({ map: saleTex, color: 0xe6e6e6 }));
+    saleBoard.layers.set(NOINK);
+    saleBoard.position.set(5, D0 + 1.62, 40); saleBoard.rotation.y = Math.PI;
+    const saleBack = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.1, 0.06), M.wood);
+    saleBack.position.set(5, D0 + 1.62, 40.04);
+    this.saleSign.add(saleBoard, saleBack);
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.15, 0.12), M.wood); p.position.set(5 + s * 0.52, D0 + 1.07, 40.07); this.saleSign.add(p); }
+    this.saleSign.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+    this.saleSign.visible = false;
+    R.add(this.saleSign);
+    // canal-digging dirt piles + trench east of the bridge (shot 8 only)
+    {
+      const dirt = new THREE.MeshLambertMaterial({ color: "#8a6a4a" });
+      for (const [x, z, r] of [[18, 12, 1.3], [23, 15, 1.0], [14, 18, 0.9]] as const) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, r * 0.8, 12), dirt);
+        cone.position.set(x, D0 + r * 0.4, z); cone.castShadow = true; cone.receiveShadow = true;
+        this.digPiles.add(cone);
+      }
+      const trench = new THREE.Mesh(quadUp(10, 40, 6, 12, 7.5, 1.5, 0.014), M.dirt);
+      trench.receiveShadow = true;
+      this.digPiles.add(trench);
+    }
+    this.digPiles.visible = false;
+    R.add(this.digPiles);
 
     // water: its own mesh so the ripples can drift
     // river: depression-angle gradient + sparse marks (textures.md 5.2 #4), sun visibility captured for the bridge shadow
@@ -387,56 +343,11 @@ export class World {
     wm.receiveShadow = true;
     R.add(wm);
 
-    // ---- bridge (dynamic) ----
-    this.deckTop = new THREE.BufferGeometry();
-    this.deckTop.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NZ * 2 * 3), 3));
-    this.deckTop.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(NZ * 2 * 3), 3));
-    this.deckTop.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(ZS.flatMap((z) => [0, z / 2, 2.5, z / 2])), 2));
-    const ti: number[] = [];
-    for (let j = 0; j < NZ - 1; j++) { const a = j * 2, c = j * 2 + 1, d = (j + 1) * 2, e = (j + 1) * 2 + 1; ti.push(a, d, e, a, e, c); }
-    this.deckTop.setIndex(ti);
-    this.deckSide = new THREE.BufferGeometry();
-    this.deckSide.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NZ * 6 * 3), 3));
-    const sn: number[] = [], su: number[] = [], si: number[] = [];
-    ZS.forEach((z) => { sn.push(-1, 0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1, 0); su.push(z / 3, 0, z / 3, 0.3, z / 3, 0, z / 3, 0.3, z / 3, 0, z / 3, 1.2); });
-    for (let j = 0; j < NZ - 1; j++) {
-      const A = (k: number) => j * 6 + k, B = (k: number) => (j + 1) * 6 + k;
-      si.push(A(0), A(1), B(1), A(0), B(1), B(0), A(2), B(2), B(3), A(2), B(3), A(3), A(4), A(5), B(5), A(4), B(5), B(4));
-    }
-    this.deckSide.setAttribute("normal", new THREE.Float32BufferAttribute(sn, 3));
-    this.deckSide.setAttribute("uv", new THREE.Float32BufferAttribute(su, 2));
-    this.deckSide.setIndex(si);
-    const deckM = lam("planksHD", () => ({ map: planksHD() })), sideM = lam("deckSide", () => ({ map: beamHD() }));
-    for (const mm of [deckM, sideM]) if (mm.map) { mm.map.anisotropy = 16; mm.map.needsUpdate = true; }
-    for (const [g, m] of [[this.deckTop, deckM], [this.deckSide, sideM]] as const) {
-      const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; R.add(mesh);
-    }
-    const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => {
-      const im = new THREE.InstancedMesh(g, m, n); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; R.add(im); return im;
-    };
-    this.posts = inst(new THREE.BoxGeometry(0.11, 1.12, 0.11).translate(0, 0.56, 0), M.wood, POSTS.length * 2);
-    this.ribs = inst(new THREE.BoxGeometry(5.7, 0.26, 0.24), M.wood, POSTS.length);
-    const chainM = twoTone(lam("chainHD", () => ({ map: rep(chainHD(), 1, 1), side: THREE.DoubleSide })) as THREE.MeshLambertMaterial, 0.15);
-    chainM.color.set("#8c847c"); // dark iron: darker, warm-greyed multiplier on the painted links
-    this.hangers = inst(new THREE.CylinderGeometry(0.035, 0.035, 1, 5).translate(0, 0.5, 0), M.iron, HANG.length * 2);
-    const pen = new THREE.BufferGeometry();
-    pen.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.17, 0, 0, 0.17, 0, -0.42, 0], 3));
-    pen.computeVertexNormals();
-    this.bunting = inst(pen, lam("pennant", () => ({ side: THREE.DoubleSide })), FLAGS.length * 2);
-    const cols = ["#d23b3b", "#f3d35a", "#3f6fb5", "#f7f1e1", "#2f8a4f"].map((c) => new THREE.Color(c));
-    for (let i = 0; i < FLAGS.length * 2; i++) this.bunting.setColorAt(i, cols[i % 5]);
-    for (const [w, h] of [[0.1, 0.1], [0.07, 0.07], [0.1, 0.1], [0.07, 0.07]]) { const s = new Strand(NZ, w, h, M.wood, 3); this.rails.push(s); R.add(s.mesh); }
-    for (let i = 0; i < 2; i++) { const s = new Strand(CZ.length, 0.14, 0.3, chainM, 2); this.chains.push(s); R.add(s.mesh); }
-    for (let i = 0; i < 4; i++) { const s = new Strand(18, 0.14, 0.3, chainM, 2); this.stays.push(s); R.add(s.mesh); }
-    const half = new THREE.CylinderGeometry(0.075, 0.075, 0.31, 10); half.rotateZ(Math.PI / 2);
-    this.boltA = new THREE.Mesh(half, M.steel); this.boltB = new THREE.Mesh(half, M.steel);
-    const eyeG = new THREE.TorusGeometry(0.17, 0.05, 8, 18); eyeG.rotateY(Math.PI / 2);
-    this.eye = new THREE.Mesh(eyeG, M.steel);
-    for (const m of [this.boltA, this.boltB, this.eye]) { m.castShadow = true; R.add(m); }
+    // ---- flags on the bridge abutments (waved every frame by poseBridge) ----
     const flagM = lam("flagM", () => ({ map: flagTex(), side: THREE.DoubleSide }));
-    for (const zc of [-27, 27]) {
+    for (const [x, zc] of [[-2.6, -29], [2.6, -29], [-2.6, 29], [2.6, 29]] as const) {
       const f = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.0, 12, 1), flagM);
-      f.position.set(0, 20.75, zc); f.castShadow = true; f.frustumCulled = false;
+      f.position.set(x, D0 + 3.6, zc); f.castShadow = true; f.frustumCulled = false;
       this.flags.push(f); R.add(f);
     }
     // chimney smoke
@@ -448,17 +359,6 @@ export class World {
         m.layers.set(NOINK);
         this.smoke.push({ m, mat, top: top as unknown as V3, k: k / n }); R.add(m);
       }
-    // the new rule's sign (shots 14-15)
-    // unlit painted face: lit by the side sun it went grey-blue and the pictogram could not be read
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.04), new THREE.MeshBasicMaterial({ map: ctex("sign", 700, 520, (g) => fxSign(new Pen(g))), alphaTest: 0.5, color: 0xe6e6e6 }));
-    board.layers.set(NOINK);
-    board.position.set(SIGN_AT[0], D0 + 1.62, SIGN_AT[2] - 0.04); board.rotation.y = Math.PI;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.1, 0.06), M.wood); back.position.set(SIGN_AT[0], D0 + 1.62, SIGN_AT[2] + 0.0);
-    this.sign.add(board, back);
-    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.15, 0.12), M.wood); p.position.set(SIGN_AT[0] + s * 0.52, D0 + 1.07, SIGN_AT[2] + 0.07); this.sign.add(p); }
-    this.sign.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
-    R.add(this.sign);
-    this.swing = new Actor(R, swingGeo);
     // the CAM agent's near framing objects: built once, never passed through the sight-line filter, toggled per frame
     for (const fg of FOREGROUND) {
       const o = kitClone(kit, fg.kit, fg.s ?? 1);
@@ -490,7 +390,7 @@ export class World {
   private fx(i: number) { while (this.fxs.length <= i) this.fxs.push(new Fx(this.root)); return this.fxs[i]; }
 
   update(id: number, f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
-    const t = f / FPS, s = SHOTS[id - 1], tau = s.tau(t), b = bridgeState(id, t), L = LIGHTS[s.light];
+    const t = f / FPS, s = SHOTS[id - 1], b = bridgeState(id, t), L = LIGHTS[s.light];
     // ---- camera ----
     const c = camAt(id, f);
     cam.position.set(...c.pos); cam.up.set(0, 1, 0); cam.lookAt(...c.look); cam.rotateZ(c.roll);
@@ -541,12 +441,10 @@ export class World {
     W.wShade.value.set(...wc.shade); W.wTime.value = t;
     // ---- foreground framing objects: inside their frames AND their own shot (so a crossfade layer never shows them) ----
     for (const g of this.fgs) g.o.visible = f >= g.a && f < g.b && g.a < s.b && g.b > s.a;
-    // ---- bridge ----
-    this.poseBridge(b, t, tau, id);
-    this.sign.visible = id >= 14;
-    // potato field: bushes vanish in shot 9 (looted empty), sprouts appear only in shot 10 (the twist)
-    for (const o of this.fieldBushes) o.visible = id !== 9;
-    for (const o of this.sprouts) o.visible = id === 10;
+    // ---- bridge flags + shot-toggled props ----
+    this.poseBridge(t);
+    this.saleSign.visible = id === 4; // DIJUAL sign only in the sale shot
+    this.digPiles.visible = id === 8; // dirt piles + trench only while the canal is dug
     for (const sm of this.smoke) {
       const u = (t * 0.11 + sm.k) % 1, sz = 3 + u * 9;
       sm.m.position.set(sm.top[0] - u * 18, sm.top[1] + u * 13 + u * u * 4, sm.top[2] + u * 3);
@@ -556,22 +454,14 @@ export class World {
     // ---- cast + effects ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = stage(id, t, b, { pos: cam.position, right });
-    if (id === 8) {
-      snapFx(tau, BOLT, st); splashFx(tau, st);
-      if (tau > 33.1 && tau < SNAP) creakFx(t, [[BOLT[0] + 0.3, BOLT[1] + 0.14, BOLT[2] - 0.12], [BOLT[0] - 0.32, BOLT[1] + 0.08, BOLT[2] - 0.12]], st, 0.3);
-    }
-    if (id === 7 && t > 28.9) {
-      const F = front(tau);
-      creakFx(t, [3, 5.5, 8].map((dz) => [-2.7, chainY(F + dz, b) + 0.35, F + dz] as V3), st);
-    }
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const tint = s.light === "golden" ? "#ffcf9e" : "#ffffff";
     let ai = 0;
     const used: Actor[] = [];
     for (const p of st.places) {
       const sc2 = p.scale ?? 1;
-      if (p.geo !== "swing" && !this.frustum.intersectsSphere(this.sph.set(this.v.set(p.x, p.y + 1.1 * sc2, p.z), 3.5))) continue;
-      const a = p.geo === "swing" ? this.swing : this.actor(ai++);
+      if (!this.frustum.intersectsSphere(this.sph.set(this.v.set(p.x, p.y + 1.1 * sc2, p.z), 3.5))) continue;
+      const a = this.actor(ai++);
       const [w, h, k] = p.size ?? [300, 500, 0.5];
       a.r = this.pool.req(p.key, w, h, k, p.draw);
       a.mesh.visible = true;
@@ -579,11 +469,10 @@ export class World {
       a.mesh.rotation.set(0, p.yaw ?? Math.atan2(cam.position.x - p.x, cam.position.z - p.z), p.roll ?? 0);
       a.mesh.scale.set(p.mirror ? -sc2 : sc2, sc2, sc2);
       if (a.mat.emissiveMap) a.mat.emissive.set(tint); // legacy emissive card until the CHAR agent's cardShade lands
-      a.mesh.castShadow = p.geo === "swing" ? true : L.actorShadow; // day: soft contact blobs instead (CHAR agent)
+      a.mesh.castShadow = L.actorShadow; // day: soft contact blobs instead (CHAR agent)
       used.push(a);
     }
     for (let i = ai; i < this.actors.length; i++) this.actors[i].mesh.visible = false;
-    if (!used.includes(this.swing)) this.swing.mesh.visible = false;
     let fi = 0;
     const fused: Fx[] = [];
     for (const p of st.fx) {
@@ -605,77 +494,8 @@ export class World {
     return focus;
   }
 
-  private poseBridge(b: BridgeState, t: number, tau: number, id: number) {
-    const dy = ZS.map((z) => deckY(z, b));
-    const top = this.deckTop.attributes.position.array as Float32Array, tn = this.deckTop.attributes.normal.array as Float32Array;
-    const side = this.deckSide.attributes.position.array as Float32Array;
-    for (let j = 0; j < NZ; j++) {
-      const z = ZS[j], y = dy[j], slope = (dy[Math.min(NZ - 1, j + 1)] - dy[Math.max(0, j - 1)]) / ((Math.min(NZ - 1, j + 1) - Math.max(0, j - 1)) * 0.5);
-      const nl = Math.hypot(1, slope);
-      top.set([-2.5, y, z, 2.5, y, z], j * 6);
-      tn.set([0, 1 / nl, -slope / nl, 0, 1 / nl, -slope / nl], j * 6);
-      side.set([-2.5, y, z, -2.5, y - 0.45, z, 2.5, y, z, 2.5, y - 0.45, z, -2.5, y - 0.45, z, 2.5, y - 0.45, z], j * 18);
-    }
-    this.deckTop.attributes.position.needsUpdate = true; this.deckTop.attributes.normal.needsUpdate = true;
-    this.deckSide.attributes.position.needsUpdate = true;
-    const q = new THREE.Quaternion(), one = V(1, 1, 1), pos = V(0, 0, 0), scl = V(1, 1, 1);
-    POSTS.forEach((z, k) => {
-      const y = deckY(z, b);
-      for (const [i, x] of [[0, -2.42], [1, 2.42]] as const) this.posts.setMatrixAt(k * 2 + i, this.m4.compose(pos.set(x, y, z), q, one));
-      this.ribs.setMatrixAt(k, this.m4.compose(pos.set(0, y - 0.58, z), q, one));
-    });
-    this.posts.instanceMatrix.needsUpdate = true; this.ribs.instanceMatrix.needsUpdate = true;
-    [[-2.42, 1.08], [-2.42, 0.6], [2.42, 1.08], [2.42, 0.6]].forEach(([x, h], i) => this.rails[i].set(ZS.map((z, j) => V(x, dy[j] + h, z))));
-    [-2.7, 2.7].forEach((x, i) => this.chains[i].set(CZ.map((z) => V(x, chainY(z, b), z))));
-    HANG.forEach((z, k) => {
-      const base = deckY(z, b), up = Math.max(0.01, chainY(z, b) - base);
-      for (const [i, x] of [[0, -2.62], [1, 2.62]] as const) this.hangers.setMatrixAt(k * 2 + i, this.m4.compose(pos.set(x, base, z), q, scl.set(1, up, 1)));
-    });
-    this.hangers.instanceMatrix.needsUpdate = true;
-    // no pennants where the intact chain hangs below 3.3 m over the planks (mid-span): from the side cameras they
-    // cover the shakos. Decided on the intact catenary so none pop in or out while the chain falls.
-    FLAGS.forEach((z, k) => {
-      const s = catY(z) - D0 > 3.3 ? 1 : 0;
-      for (const [i, x] of [[0, -2.78], [1, 2.78]] as const) this.bunting.setMatrixAt(k * 2 + i, this.m4.compose(pos.set(x, chainY(z, b) - 0.1, z), q, scl.set(s, s, s)));
-    });
-    this.bunting.instanceMatrix.needsUpdate = true;
-    // backstays: far pair intact; near pair drapes over the wall when the end drops; near-left one snaps first
-    const sag = (a: THREE.Vector3, e: THREE.Vector3, n: number, dip: number) =>
-      Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return a.clone().lerp(e, u).add(V(0, -dip * 4 * u * (1 - u), 0)); });
-    const drape = (a: THREE.Vector3, x: number, e: THREE.Vector3, n: number) => {
-      const w = V(x, D0 + 0.12, -30.1), h = Math.floor(n / 2);
-      return Array.from({ length: n }, (_, i) => {
-        if (i < h) { const u = i / h; return V(a.x + (w.x - a.x) * u, a.y + (w.y - a.y) * u * u, a.z + (w.z - a.z) * u); }
-        const u = (i - h) / (n - 1 - h);
-        return V(w.x + (e.x - w.x) * u, D0 + 0.12 + (e.y - D0 - 0.12) * u ** 3, w.z + (e.z - w.z) * u);
-      });
-    };
-    const blend = (a: THREE.Vector3[], c: THREE.Vector3[], k: number) => a.map((p, i) => p.clone().lerp(c[i], k));
-    const n = 18, kd = smooth(b.drop);
-    this.stays[2].set(sag(V(-2.7, TOP, 27), V(-2.7, D0 + 0.86, 37), n, 0.5));
-    this.stays[3].set(sag(V(2.7, TOP, 27), V(2.7, D0 + 0.86, 37), n, 0.5));
-    const endR = V(2.7, D0 + 0.86, -37);
-    this.stays[1].set(blend(sag(V(2.7, TOP, -27), endR, n, 0.5), drape(V(2.7, chainY(-27, b), -27), 2.7, endR, n), kd));
-    const jerk = id === 8 && b.snap === 0 ? 0.06 * b.bounce : 0; // the bolt jerks with every footfall before it goes
-    const e = V(...snapEnd(b.snap)).add(V(0, 0.24 + 0.4 * jerk, jerk));
-    const whip = sag(V(-2.7, TOP, -27), e, n, b.snap > 0 ? 0.25 + 0.6 * Math.sin(Math.min(1, b.snap) * Math.PI) : 0.5);
-    const fallenEnd = e.clone().lerp(V(-3.3, D0 + 0.12, -33.2), kd);
-    this.stays[0].set(blend(whip, drape(V(-2.7, chainY(-27, b), -27), -2.9, fallenEnd, n), kd));
-    this.eye.position.copy(b.drop > 0 ? fallenEnd : e);
-    // the bolt: whole until it snaps, then two halves fly off and land on the bank
-    const ts = id === 15 || b.snap === 0 ? -1 : Math.max(0, (id >= 9 ? 9 : tau - SNAP));
-    if (ts < 0) {
-      this.boltA.position.set(BOLT[0] - 0.155, BOLT[1] + 0.4 * jerk, BOLT[2] + jerk); this.boltB.position.set(BOLT[0] + 0.155, BOLT[1] + 0.4 * jerk, BOLT[2] + jerk);
-      this.boltA.rotation.set(0, 0, 0); this.boltB.rotation.set(0, 0, 0);
-      this.eye.position.copy(e);
-    } else {
-      for (const [m, vx, vy, vz, sp] of [[this.boltA, -2.4, 4.4, 1.1, 17], [this.boltB, 2.1, 3.7, -0.9, -14]] as const) {
-        const tl = Math.min(ts, (vy + Math.sqrt(vy * vy + 2 * 9.8 * (BOLT[1] - D0 - 0.08))) / 9.8);
-        m.position.set(BOLT[0] + vx * tl + (vx > 0 ? 0.155 : -0.155), BOLT[1] + vy * tl - 4.9 * tl * tl, BOLT[2] + vz * tl);
-        m.rotation.set(sp * tl * 0.4, sp * tl, 0);
-      }
-    }
-    // tower flags waving
+  /** the bridge is static granite; only the abutment flags wave */
+  private poseBridge(t: number) {
     for (const fl of this.flags) {
       const p = fl.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) {
@@ -705,7 +525,6 @@ const WATER_COL = `
   wc = mix(wc, wGlint, mk.b * (0.3 + 0.5 * wf));
   diffuseColor.rgb = wc;`;
 
-const swingGeo = (() => { const g = new THREE.PlaneGeometry(700 * SU_SWING, 2300 * SU_SWING); g.translate(0, -(1150 - 20) * SU_SWING, 0); return g; })();
 /** horizontal quad facing up at height D0 + dy covering x0..x1, z0..z1 (z0 < z1) */
 function quadUp(x0: number, x1: number, z0: number, z1: number, u: number, v: number, dy = 0) {
   const y = D0 + dy, g = new THREE.BufferGeometry();

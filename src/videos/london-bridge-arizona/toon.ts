@@ -60,6 +60,10 @@ export const PARMENTIER: Outfit = { jacket: "#2f5cb5", pants: "#3b3f52", boots: 
 export const FARMER: Outfit = { jacket: "#8a5a34", pants: "#4a3b2a", boots: "#4a3426", hat: "cap", cap: "#c22e2e" };
 export const GUARD: Outfit = { jacket: "#2f4fa0", pants: "#2e3a55", boots: "#1d1b22", hat: "shako", belt: "#f1efe6", buttons: "#e8c45a", rifle: true };
 export const NOBLE: Outfit = { jacket: "#c25a7a", pants: "#3b3f52", boots: "#5a3b2a", hat: "hair", hair: "#f2d06a", dress: "#e8b4c8" };
+/** London Bridge cast (STUDY.md): the 1831 engineer reuses PARMENTIER (glasses + blue coat + white hair);
+ *  Robert McCulloch (1968, pengusaha Amerika) — brown suit, moustache, wide-brim cowboy hat. */
+export const ENGINEER: Outfit = PARMENTIER;
+export const MCCULLOCH: Outfit = { jacket: "#6b4a2f", pants: "#3b3f52", boots: "#4a3426", hat: "cowboy", moustache: "#4a3020" };
 export const SKINS = [SKIN, "#f5c9a0", "#ecd0b6", "#c99067"];
 
 export const soldier = (v = 0, extra: Partial<Outfit> = {}): Outfit => {
@@ -424,6 +428,16 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.poly(body, null, ow);
     const [bx, by] = R([[cx, yb + 1 * u]])[0];
     p.ell(bx, by, 0.45 * W, 0.05 * HH, "#1d1b22", ow, 0, 360, (a * 180) / Math.PI);
+  } else if (o.hat === "cowboy") {
+    // wide-brim Stetson: low pinched dome + brim wider than the head, brown felt, dark band
+    const yb = crown + 0.24 * HH, ht = 0.42 * HH, wb = 0.52 * W, wt = 0.3 * W, col = "#6b4a2f";
+    const dome: P2[] = [[cx - wt, yb], [cx - wt * 0.92, yb - ht * 0.82], [cx - wt * 0.55, yb - ht], [cx + wt * 0.55, yb - ht], [cx + wt * 0.92, yb - ht * 0.82], [cx + wt, yb]];
+    const body = R([...sag(yb, wb).reverse(), ...dome.slice(1)]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, wt, 0.4);
+    p.clip(body, () => p.band(R([[cx - wt - 2 * u, yb - 0.1 * HH], [cx + wt + 2 * u, yb - 0.1 * HH]]), "#3a2c1e", 0.09 * HH, 0.8 * u));
+    p.poly(body, null, ow);
+    const [bx, by] = R([[cx, yb + 1 * u]])[0];
+    p.ell(bx, by, 0.52 * W, 0.05 * HH, shade(col, 0.75), ow, 0, 360, (a * 180) / Math.PI);
   } else if (o.hat === "bonnet") {
     const [bx, by] = R([[cx + (side ? 6 * u : 0), crown + 0.16 * HH]])[0];
     p.arc(bx, by, 0.5 * W, 0.2 * HH, 200, 340, 7 * u, BONNET_BRIM);
@@ -977,4 +991,75 @@ export const fxApothecary = (p: Pen) => {
   p.poly([[240, 240], [460, 240], [450, 268], [250, 268]], "#f6ecd2", 8);
   p.stroke([[400, 250], [470, 150]], 22, "#f6ecd2");
   p.dot(478, 142, 16, "#f6ecd2");
+};
+
+/** ---- London Bridge icons (floating props / diagram cards, billboarded) ---- */
+/** a numbered granite block on a 300 x 300 canvas: grey-beige stone + big ink number (the stones were
+ *  numbered one by one before the bridge was taken apart). `label` is the stone's number. */
+export const fxStone = (p: Pen, label: string) => {
+  const g = p.g;
+  p.poly(rrect(30, 70, 270, 240, 18), "#c9bcaa", 10);
+  p.poly(rrect(30, 70, 270, 240, 18), null, 0);
+  // stone speckle + a chiselled top edge
+  for (const [x, y] of [[70, 110], [120, 90], [190, 120], [230, 95], [90, 200], [160, 210], [220, 190]] as const)
+    p.dot(x, y, 4, "#a89c86");
+  p.stroke([[44, 82], [256, 82]], 5, "#e6dccd");
+  g.font = "bold 96px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = INK; g.fillText(label, 150, 158);
+};
+/** a flatbed truck carrying granite blocks, side view, on a 600 x 300 canvas */
+export const fxTruck = (p: Pen) => {
+  // flatbed + three granite blocks
+  p.poly(rrect(30, 150, 430, 196, 8), "#7a4b2a", 9);
+  for (const x of [48, 168, 288]) {
+    p.poly(rrect(x, 96, x + 104, 150, 6), "#c9bcaa", 8);
+    p.dot(x + 30, 120, 4, "#a89c86"); p.dot(x + 74, 132, 4, "#a89c86");
+  }
+  // cab
+  p.poly(rrect(430, 96, 540, 196, 10), "#c25a3a", 9);
+  p.poly(rrect(448, 110, 522, 146, 6), "#bfe8ff", 7);
+  p.poly(rrect(528, 168, 556, 184, 4), "#ffd84a", 6);
+  // wheels + chassis
+  p.poly(rrect(30, 196, 556, 210, 6), "#3a3d47", 6);
+  for (const x of [110, 330, 480]) {
+    p.ell(x, 226, 34, 34, "#1d1b22", 8);
+    p.ell(x, 226, 14, 14, "#8d949c", 4);
+  }
+  // dust behind the rear wheel
+  p.ell(60, 250, 46, 16, "#e2c992", 0); p.ell(28, 258, 26, 10, "#e2c992", 0);
+};
+/** cross-section diagram of the rebuilt bridge on a 700 x 520 canvas — THE fact correction of the film
+ *  (STUDY.md): only the granite skin travelled; in Arizona the stones were stuck onto a NEW concrete core.
+ *  Left/right: original granite skin (numbered blocks). Centre: new reinforced-concrete core. Labels in
+ *  plain canvas text so they stay legible when the card is framed in close-up. */
+export const fxSection = (p: Pen) => {
+  const g = p.g;
+  p.poly(rrect(14, 14, 686, 506, 40), "#f6ecd2", 0);
+  p.poly(rrect(14, 14, 686, 506, 40), null, 14);
+  // deck slab on top
+  p.poly(rrect(80, 62, 620, 102, 8), "#8a8378", 9);
+  p.stroke([[96, 82], [604, 82]], 4, "#b9b3a8");
+  // concrete core (centre) — grey + aggregate speckle
+  p.poly(rrect(270, 102, 430, 372, 6), "#9a9a9a", 9);
+  for (const [x, y] of [[300, 150], [350, 200], [400, 160], [320, 280], [380, 320], [410, 240], [300, 340]] as const)
+    p.dot(x, y, 6, "#6f6f6f");
+  // granite skin (sides) — light blocks, staggered mortar joints
+  for (const [x0, x1] of [[80, 270], [430, 620]] as const) {
+    p.poly(rrect(x0, 102, x1, 372, 6), "#c9bcaa", 9);
+    for (const y of [156, 210, 264, 318]) p.stroke([[x0 + 4, y], [x1 - 4, y]], 4, "#a89c86");
+    for (let r = 0; r < 4; r++) {
+      const y = 129 + r * 54, off = r % 2 ? 46 : 0;
+      for (let k = 0; k < 2; k++) p.stroke([[x0 + off + k * 95 + 48, y], [x0 + off + k * 95 + 48, y + 54]], 4, "#a89c86");
+    }
+  }
+  // labels + leader arrows
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = INK;
+  g.font = "bold 46px Arial, sans-serif";
+  g.fillText("GRANIT", 175, 420); g.fillText("BETON", 350, 420); g.fillText("GRANIT", 525, 420);
+  g.font = "bold 30px Arial, sans-serif";
+  g.fillText("ASLI 1831", 175, 462); g.fillText("BARU", 350, 462); g.fillText("ASLI 1831", 525, 462);
+  for (const x of [175, 350, 525]) {
+    p.stroke([[x, 392], [x, 380]], 5, INK);
+    p.poly([[x - 8, 392], [x + 8, 392], [x, 404]], INK, 0);
+  }
 };
