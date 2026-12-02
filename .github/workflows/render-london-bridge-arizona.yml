@@ -1,0 +1,138 @@
+# Render LondonBridgeShort ("Kentang Curian" / ladang kentang Parmentier, tiruan contoh
+# tutorial KruScTmPReg) di GitHub Actions — GRATIS.
+#
+# Kenapa ini: repo PUBLIK di GitHub dapat standard runner (4 vCPU / 16 GB)
+# GRATIS dan TANPA BATAS menit. Pola ini TERBUKTI di repo
+# ludigaming48-tech/perbedaan-saham-vs-kripto (.github/workflows/render-fomo.yml):
+# mode v2 render-chunks.yml sukses 13/13 job dalam 5 mnt 6 dtk dinding,
+# lalu FOMO v3 full 9/9 job. Runner TIDAK punya GPU — render memakai
+# SwiftShader (gl:"swangle" + --enable-unsafe-swiftshader) via
+# scripts/london-bridge-arizona-render-cpu.mjs; script GPU Colab (london-bridge-arizona-render-gpu.mjs,
+# ANGLE/Vulkan T4) TIDAK dipakai di sini.
+#
+# Cara pakai:
+#   1. Push repo ini (termasuk src/videos/london-bridge-arizona/ + workflow ini) ke main.
+#   2. Tab Actions > "Render LondonBridgeShort chunks" > Run workflow > mode: test
+#      dulu (30 frame pertama — membuktikan LondonBridgeShort jalan di runner).
+#   3. Kalau test lolos, Run workflow > mode: full — 10 job paralel, satu per
+#      rentang (total 1875 frame, 1080x1920, 30 fps, 62.500 dtk).
+#   4. Download 10 artifact london-bridge-arizona-p*.zip, taruh di out/london-bridge-arizona/frames-*/,
+#      rakit mp4 bisu dengan ffmpeg lalu mux audio/mix.wav di VM.
+#
+# Rentang (semua frame 3D, dihitung dari TOTAL=1875): p01 0-187 | p02 188-375 | p03 376-563 | p04 564-751 | p05 752-939 | p06 940-1127 | p07 1128-1315 | p08 1316-1503 | p09 1504-1691 | p10 1692-1874.
+#
+# Kualitas: jpegQuality 85 per frame (pola FOMO). Estimasi artifact total
+# ~300-380 MB (1875 frame 1080x1920), di bawah jatah 500 MB akun Free.
+# TIDAK ada mining / crypto — ini render video biasa (Remotion + Three.js).
+
+name: Render LondonBridgeShort chunks
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1875 frame"
+        required: true
+        default: test
+        type: choice
+        options:
+          - test
+          - full
+
+permissions:
+  contents: read
+
+jobs:
+  # ---- Mode test: 1 job, frame 0-29, membuktikan npm ci + Chrome + LondonBridgeShort jalan ----
+  test:
+    if: inputs.mode == 'test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render frames 0-29
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: node scripts/london-bridge-arizona-render-cpu.mjs LondonBridgeShort out/demo/frames-london-bridge-arizona-test "0-29" '{}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: london-bridge-arizona-test
+          path: out/demo/frames-london-bridge-arizona-test
+          retention-days: 5
+
+  # ---- Mode full: 10 job paralel, 1875 frame (satu per rentang) ----
+  render:
+    if: inputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chunk: "p01"
+            range: "0-187"
+          - chunk: "p02"
+            range: "188-375"
+          - chunk: "p03"
+            range: "376-563"
+          - chunk: "p04"
+            range: "564-751"
+          - chunk: "p05"
+            range: "752-939"
+          - chunk: "p06"
+            range: "940-1127"
+          - chunk: "p07"
+            range: "1128-1315"
+          - chunk: "p08"
+            range: "1316-1503"
+          - chunk: "p09"
+            range: "1504-1691"
+          - chunk: "p10"
+            range: "1692-1874"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render frames ${{ matrix.chunk }} (${{ matrix.range }})
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: node scripts/london-bridge-arizona-render-cpu.mjs LondonBridgeShort out/demo/frames-london-bridge-arizona-${{ matrix.chunk }} "${{ matrix.range }}" '{}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: london-bridge-arizona-${{ matrix.chunk }}
+          path: out/demo/frames-london-bridge-arizona-${{ matrix.chunk }}
+          retention-days: 5

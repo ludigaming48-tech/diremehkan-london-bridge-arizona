@@ -1,0 +1,9 @@
+# Insiden v3: node_modules sempat ter-commit karena repo TANPA .gitignore.
+# File ini WAJIB ada sebelum `git init` pertama (new-video.sh memverifikasinya).
+node_modules/
+out/
+out-*/
+remotion-tmp/
+*.mp4
+*.zip
+.DS_Store
