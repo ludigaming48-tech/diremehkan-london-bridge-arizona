@@ -11,7 +11,7 @@ import {
 } from "./toon";
 import {
   FPS, D0, SHOTS,
-  V3, BridgeState,
+  V3, BridgeState, clamp01,
 } from "./story";
 import { NOINK } from "./ink";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";

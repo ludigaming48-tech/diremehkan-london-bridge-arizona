@@ -11,7 +11,8 @@
 # ANGLE/Vulkan T4) TIDAK dipakai di sini.
 #
 # Cara pakai:
-#   1. Push repo ini (termasuk src/videos/london-bridge-arizona/ + workflow ini) ke main.
+#   1. Push repo ini (termasuk src/videos/london-bridge-arizona/ + workflow ini) ke master
+#      (branch repo ini = master, BUKAN main).
 #   2. Tab Actions > "Render LondonBridgeShort chunks" > Run workflow > mode: test
 #      dulu (30 frame pertama — membuktikan LondonBridgeShort jalan di runner).
 #   3. Kalau test lolos, Run workflow > mode: full — 10 job paralel, satu per
