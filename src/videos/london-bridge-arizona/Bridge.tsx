@@ -1,4 +1,4 @@
-// "London Bridge di Arizona": our 65 s short in the flat-characters-in-a-3D-toon-world style.
+// "London Bridge di Arizona": our 58 s short in the flat-characters-in-a-3D-toon-world style.
 // One three.js world (world.ts) posed per frame from the story timeline (story.ts). Post chain (look-match pass):
 //   InkPass (world ink lines, own pass) -> lens blur pre + main (thin-lens DOF per shot from dofAt) ->
 //   [bloom (emissive only) + NEUTRAL tone mapping + colour grade] (one merged EffectPass), MSAA 4.
@@ -65,7 +65,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
   // `dispose={null}` prop below onto the pass object itself
   // (fx.ink.dispose = null), so a cleanup calling fx.ink.dispose() throws
   // "dispose is not a function" the first time a crossfade layer unmounts
-  // (frame 192, 619, 792, 1230, 1605, 1740 — verified firsthand). The pass
+  // (crossfade starts f 128, 301, 1518, 1628 in v3; v1 frames were 192, 619, 792, 1230, 1605, 1740). The pass
   // is per-ShotView and the render page is torn down after each chunk, so
   // skipping the manual dispose leaks at most one pass per crossfade.
   const post = useMemo(() => (

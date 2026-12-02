@@ -1,5 +1,10 @@
 // Timeline of the London Bridge short (serial "Yang Diremehkan, Ternyata…" #6): shots timed to
-// audio/words.json (154 entri, 65.07 dtk), camera grammar from the Kentang v3 template: continuous
+// audio/words-v2.json (142 chunk / 161 kata, 58.26 dtk, Edge TTS ArdiNeural), re-time SEMANTIK v3:
+// urutan narasi v2: hook -> taruhan McCulloch -> 1831 -> tenggelam -> dijual -> pembelian +
+// perjalanan -> tanah kering + kanal -> reveal kulit batu -> 1971 -> twist.
+// Shot 5 (taruhan) tayang SEBELUM shot 2 (1831); shot 8 (kanal) sebelum shot 7 (reveal).
+// Array SHOTS tetap urutan id (SHOTS[id-1] dipakai world/cast), bukan urutan waktu.
+// Camera grammar from the Kentang v3 template: continuous
 // slow push-ins; symmetric ease-in-out glides ~23 f; big reframes are cuts; impacts are 7-frame kicks
 // that flip sign every frame; no hand-held float.
 // Years shown on screen: 1831 (shot 2, flash) and 1971 (shot 9, flash) — the reopening in Arizona.
@@ -12,7 +17,7 @@
 // itu — JANGAN pakai hook itu sendirian di visual/teks lain tanpa kualifikasi. Laju tenggelam TIDAK
 // disebut angkanya (sumber bertentangan: 1 inci/8 thn vs 1 inci/thn).
 export const FPS = 30;
-export const TOTAL = 1952; // ceil(65.07 * 30) -> 1952 frame (65.07 dtk; 1952/30 = 65.067 dtk, selisih 3 ms vs mix)
+export const TOTAL = 1748; // ceil(58.26 * 30) -> 1748 frame (58.26 dtk; 1748/30 = 58.267 dtk, selisih 7 ms vs mix-v2)
 export const D0 = 6.0; // ground height (m)
 export const SQUARE: V3 = [0, D0, 44]; // London town square
 export const BRIDGE: V3 = [0, D0, 0]; // granite arch bridge centre (deck top y = D0)
@@ -28,34 +33,37 @@ export const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;
 export type BridgeState = { bounce: number; drop: number; snap: number; collapsed: boolean };
 export const deckY = (z: number, b: BridgeState) => D0;
 
-// ---------------- shots (frames from words.json; kalimat berakhir di akhir kata terakhirnya) ----------------
+// ---------------- shots (frames from words-v2.json; kalimat berakhir di akhir kata terakhirnya) ----------------
 export type Light = "day" | "golden" | "night";
 export type Crowd = "bridge" | "square" | "desert" | "none";
 export type ShotDef = { id: number; a: number; b: number; light: Light; crowd: Crowd; tau: (t: number) => number; towns?: boolean };
 export const SHOTS: ShotDef[] = [
-  { id: 1, a: 0, b: 160, light: "golden", crowd: "bridge", tau: (t) => t }, // HOOK: jembatan granit di atas Thames, senja — "Ada jembatan London yang asli…"
-  { id: 2, a: 160, b: 312, light: "day", crowd: "bridge", tau: (t) => t }, // 1831: flash -> kartu 1831, insinyur angkat batu granit di atas dek
-  { id: 3, a: 312, b: 578, light: "day", crowd: "square", tau: (t) => t, towns: true }, // TENGGELAM: insinyur ukur, warga khawatir, retak di pilar
-  { id: 4, a: 578, b: 815, light: "day", crowd: "square", tau: (t) => t, towns: true }, // DIJUAL: papan DIJUAL $2.460.000 -> cut: McCulloch di gurun
-  { id: 5, a: 815, b: 1031, light: "golden", crowd: "desert", tau: (t) => t }, // KOTA BARU: McCulloch tunjuk danau + rumah-rumah baru di gurun
-  { id: 6, a: 1031, b: 1259, light: "day", crowd: "desert", tau: (t) => t }, // PERJALANAN: truk + batu bernomor melintasi gurun
-  { id: 7, a: 1259, b: 1513, light: "day", crowd: "bridge", tau: (t) => t }, // PIVOT/KOREKSI: diagram potongan GRANIT vs BETON BARU -> pekerja tempel batu ke rangka beton
-  { id: 8, a: 1513, b: 1712, light: "golden", crowd: "bridge", tau: (t) => t }, // TANAH KERING + KANAL: jembatan di atas tanah kering, pekerja gali, air mengalir
-  { id: 9, a: 1712, b: 1838, light: "day", crowd: "bridge", tau: (t) => t, towns: true }, // 1971: dibuka kembali — kerumunan di atas dek, bendera
-  { id: 10, a: 1838, b: TOTAL, light: "golden", crowd: "bridge", tau: (t) => t }, // TWIST: wide senja — jembatan + kanal + gurun, insinyur & McCulloch
+  { id: 1, a: 0, b: 128, light: "golden", crowd: "bridge", tau: (t) => t }, // HOOK (0-4,27 dtk): Bayangkan — jembatan London yang asli, tapi dicari di London tidak ketemu
+  { id: 2, a: 301, b: 447, light: "day", crowd: "bridge", tau: (t) => t }, // 1831 (10,02-14,89 dtk): flash -> kartu 1831, insinyur angkat batu granit di atas dek
+  { id: 3, a: 447, b: 582, light: "day", crowd: "square", tau: (t) => t, towns: true }, // TENGGELAM (14,89-19,40 dtk): insinyur ukur, warga khawatir, retak di pilar
+  { id: 4, a: 582, b: 813, light: "day", crowd: "square", tau: (t) => t, towns: true }, // DIJUAL (19,40-27,10 dtk): papan DIJUAL $2.460.000 -> cut: McCulloch di gurun
+  { id: 5, a: 128, b: 301, light: "golden", crowd: "desert", tau: (t) => t }, // TARUHAN (4,27-10,02 dtk): McCulloch mempertaruhkan seluruh kota gurun barunya
+  { id: 6, a: 813, b: 992, light: "day", crowd: "desert", tau: (t) => t }, // PERJALANAN (27,10-33,07 dtk): truk + batu bernomor melintasi gurun
+  { id: 7, a: 1283, b: 1518, light: "day", crowd: "bridge", tau: (t) => t }, // REVEAL (42,76-50,59 dtk): diagram potongan GRANIT vs BETON BARU -> pekerja tempel batu ke rangka beton
+  { id: 8, a: 992, b: 1283, light: "golden", crowd: "bridge", tau: (t) => t }, // TANAH KERING + KANAL (33,07-42,76 dtk): jembatan di atas tanah kering, pekerja gali, air mengalir
+  { id: 9, a: 1518, b: 1628, light: "day", crowd: "bridge", tau: (t) => t, towns: true }, // 1971 (50,59-54,28 dtk): dibuka kembali — kerumunan di atas dek, bendera
+  { id: 10, a: 1628, b: TOTAL, light: "golden", crowd: "bridge", tau: (t) => t }, // TWIST (54,28-58,26 dtk): wide senja — jembatan + kanal + gurun, insinyur & McCulloch
 ];
 /** crossfades (frames) at place/time changes; a white 4-frame flash at the start of shot 2 (kartu 1831)
  *  and at the start of shot 9 (lompat waktu ke 1971) */
 export const XFADE: Record<number, number> = { 2: 8, 5: 8, 9: 8, 10: 8 };
-export const FLASH_AT = 160;
-export const FLASH2_AT = 1712;
+export const FLASH_AT = 301;
+export const FLASH2_AT = 1518;
 
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
 /** layers to draw at frame f: base shot, plus the next shot fading in during a crossfade */
 export const layersAt = (f: number): { id: number; alpha: number }[] => {
   for (const s of SHOTS) {
     const x = XFADE[s.id];
-    if (x && f >= s.a - x / 2 && f < s.a + x / 2) return [{ id: s.id - 1, alpha: 1 }, { id: s.id, alpha: (f - (s.a - x / 2) + 1) / (x + 1) }];
+    if (x && f >= s.a - x / 2 && f < s.a + x / 2) {
+      const prev = SHOTS.find((p) => p.b === s.a); // prev menurut WAKTU (v3: shot 5 sebelum shot 2, shot 8 sebelum shot 7)
+      return [{ id: prev ? prev.id : s.id - 1, alpha: 1 }, { id: s.id, alpha: (f - (s.a - x / 2) + 1) / (x + 1) }];
+    }
   }
   return [{ id: shotAt(f).id, alpha: 1 }];
 };
@@ -105,32 +113,32 @@ const rolled = (s: (f: number) => Shot, roll: number) => (f: number): Shot => ({
 const S1a = (f: number) => dolly([16, D0 + 4.5, 64], [0, D0 + 2.5, 0], pushK(f, 0, 0.0025), { fov: 46 });
 const S1b = (f: number) => dolly([5.5, D0 + 1.9, 47], [-1, D0 + 1.5, 38], pushK(f, 40, 0.002), { fov: 40, roll: -0.03 });
 // shot 2 (1831, day): high view down at the bridge (flash + year card) -> engineer on the deck with a granite block
-const S2a = (f: number) => zoom([0, D0 + 9, 36], [0, D0 + 2, 0], 50, pushK(f, 160, 0.002));
-const S2b = (f: number) => dolly([3.5, D0 + 2.4, 12], [0, D0 + 1.6, 0], pushK(f, 235, 0.002), { fov: 40 });
+const S2a = (f: number) => zoom([0, D0 + 9, 36], [0, D0 + 2, 0], 50, pushK(f, 301, 0.002));
+const S2b = (f: number) => dolly([3.5, D0 + 2.4, 12], [0, D0 + 1.6, 0], pushK(f, 386, 0.002), { fov: 40 });
 // shot 3 (sinking, day): bridge end + bank, engineer measuring, worried townsfolk -> CU worried villager -> CU engineer
-const S3a = (f: number) => dolly([-7, D0 + 2, 46], [0, D0 + 1, 32], pushK(f, 312, 0.0025), { fov: 42 });
-const S3b = (f: number) => dolly([-3.5, D0 + 1.8, 38], [-1.5, D0 + 1.2, 33], pushK(f, 414, 0.002), { fov: 34 });
-const S3c = (f: number) => dolly([4, D0 + 1.6, 40], [2, D0 + 1.6, 34], pushK(f, 508, 0.0025), { fov: 34 });
+const S3a = (f: number) => dolly([-7, D0 + 2, 46], [0, D0 + 1, 32], pushK(f, 447, 0.0025), { fov: 42 });
+const S3b = (f: number) => dolly([-3.5, D0 + 1.8, 38], [-1.5, D0 + 1.2, 33], pushK(f, 495, 0.002), { fov: 34 });
+const S3c = (f: number) => dolly([4, D0 + 1.6, 40], [2, D0 + 1.6, 34], pushK(f, 526, 0.0025), { fov: 34 });
 // shot 4 (sold, day): square + DIJUAL sign -> CUT to McCulloch in the desert (wide, pointing west)
-const S4a = (f: number) => dolly([-4, D0 + 2, 48], [3, D0 + 1.5, 40], pushK(f, 578, 0.002), { fov: 40 });
-const S4b = (f: number) => dolly([168, D0 + 3, 60], [172, D0 + 1.5, 70], pushK(f, 670, 0.002), { fov: 44 });
-// shot 5 (new city, golden desert): wide desert + new houses + lake -> MS McCulloch pointing at the lake
-const S5a = (f: number) => dolly([150, D0 + 5, 48], [185, D0 + 1.5, 72], pushK(f, 815, 0.002), { fov: 46 });
-const S5b = (f: number) => dolly([167, D0 + 2, 63], [171, D0 + 1.6, 70], pushK(f, 920, 0.002, 0.005, 30), { fov: 38 });
+const S4a = (f: number) => dolly([-4, D0 + 2, 48], [3, D0 + 1.5, 40], pushK(f, 582, 0.002), { fov: 40 });
+const S4b = (f: number) => dolly([168, D0 + 3, 60], [172, D0 + 1.5, 70], pushK(f, 650, 0.002), { fov: 44 });
+// shot 5 (taruhan, golden desert): wide desert + new houses + lake -> MS McCulloch pointing at the lake (spark di cast pada "mempertaruhkan")
+const S5a = (f: number) => dolly([150, D0 + 5, 48], [185, D0 + 1.5, 72], pushK(f, 128, 0.002), { fov: 46 });
+const S5b = (f: number) => dolly([167, D0 + 2, 63], [171, D0 + 1.6, 70], pushK(f, 173, 0.002, 0.005, 30), { fov: 38 });
 // shot 6 (journey, day desert): wide desert road — truck + workers + numbered stones -> CU numbered stone
-const S6a = (f: number) => dolly([160, D0 + 3, 48], [182, D0 + 1, 60], pushK(f, 1031, 0.002), { fov: 44 });
-const S6b = (f: number) => dolly([176, D0 + 1.8, 55], [180, D0 + 1, 60], pushK(f, 1096, 0.0025), { fov: 36 });
+const S6a = (f: number) => dolly([160, D0 + 3, 48], [182, D0 + 1, 60], pushK(f, 813, 0.002), { fov: 44 });
+const S6b = (f: number) => dolly([176, D0 + 1.8, 55], [180, D0 + 1, 60], pushK(f, 837, 0.0025), { fov: 36 });
 // shot 7 (pivot, day): CU of the cross-section card (GRANIT vs BETON BARU) -> worker placing a granite block on the deck
-const S7a = (f: number) => dolly([0, D0 + 2.4, 15], [0, D0 + 2.2, 6], pushK(f, 1259, 0.002), { fov: 36 });
-const S7b = (f: number) => dolly([5, D0 + 2.2, 12], [1, D0 + 1.4, 4], pushK(f, 1417, 0.002), { fov: 38 });
+const S7a = (f: number) => dolly([0, D0 + 2.4, 15], [0, D0 + 2.2, 6], pushK(f, 1283, 0.002), { fov: 36 });
+const S7b = (f: number) => dolly([5, D0 + 2.2, 12], [1, D0 + 1.4, 4], pushK(f, 1464, 0.002), { fov: 38 });
 // shot 8 (dry land + canal, golden): bridge side view (arches) + dry foreground + diggers -> low over the water, canal full
-const S8a = (f: number) => dolly([34, D0 + 3.5, 22], [0, D0 + 2, 0], pushK(f, 1513, 0.002), { fov: 46 });
-const S8b = (f: number) => dolly([16, D0 + 1.6, 42], [0, D0 + 0.8, 0], pushK(f, 1681, 0.002), { fov: 42 });
+const S8a = (f: number) => dolly([34, D0 + 3.5, 22], [0, D0 + 2, 0], pushK(f, 992, 0.002), { fov: 46 });
+const S8b = (f: number) => dolly([16, D0 + 1.6, 42], [0, D0 + 0.8, 0], pushK(f, 1148, 0.002), { fov: 42 });
 // shot 9 (1971, day): wide bridge + crowd on the deck, flags -> CU cheering townsfolk on the deck
-const S9a = (f: number) => dolly([12, D0 + 6, 52], [0, D0 + 2, 0], pushK(f, 1712, 0.0016), { fov: 48 });
-const S9b = (f: number) => dolly([4, D0 + 2, 10], [0, D0 + 1.6, 2], pushK(f, 1779, 0.0025), { fov: 34 });
+const S9a = (f: number) => dolly([12, D0 + 6, 52], [0, D0 + 2, 0], pushK(f, 1518, 0.0016), { fov: 48 });
+const S9b = (f: number) => dolly([4, D0 + 2, 10], [0, D0 + 1.6, 2], pushK(f, 1597, 0.0025), { fov: 34 });
 // shot 10 (twist, golden): high wide — bridge + canal + desert at sunset, the two men on the bank
-const S10a = (f: number) => dolly([42, D0 + 9, 58], [0, D0 + 2.5, 0], pushK(f, 1838, 0.0016), { fov: 46 });
+const S10a = (f: number) => dolly([42, D0 + 9, 58], [0, D0 + 2.5, 0], pushK(f, 1628, 0.0016), { fov: 46 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -138,44 +146,44 @@ const CAMS: Record<number, Key[]> = {
     { f: 40, dur: 30, s: S1b },
   ],
   2: [
-    { f: 160, s: S2a },
-    { f: 235, dur: 20, s: S2b },
+    { f: 301, s: S2a },
+    { f: 386, dur: 20, s: S2b },
   ],
   3: [
-    { f: 312, s: S3a },
-    { f: 414, cut: true, s: S3b }, // cut on "tenggelam"
-    { f: 508, cut: true, s: S3c }, // cut on "tidak kuat"
+    { f: 447, s: S3a },
+    { f: 495, cut: true, s: S3b }, // cut on "tenggelam"
+    { f: 526, cut: true, s: S3c }, // cut on "tak kuat"
   ],
   4: [
-    { f: 578, s: S4a },
-    { f: 670, cut: true, s: S4b }, // cut on "Pembelinya" — London -> Arizona
+    { f: 582, s: S4a },
+    { f: 650, cut: true, s: S4b }, // cut on "April" — London -> Arizona
   ],
   5: [
-    { f: 815, s: S5a },
-    { f: 920, dur: 24, s: S5b },
+    { f: 128, s: S5a },
+    { f: 173, dur: 24, s: S5b },
   ],
   6: [
-    { f: 1031, s: S6a },
-    { f: 1096, cut: true, s: S6b }, // cut on "diberi nomor"
+    { f: 813, s: S6a },
+    { f: 837, cut: true, s: S6b }, // cut on "diberi nomor"
   ],
   7: [
-    { f: 1259, s: S7a },
-    { f: 1417, cut: true, s: S7b }, // cut on "Di Arizona" — dari diagram ke pekerja
+    { f: 1283, s: S7a },
+    { f: 1464, cut: true, s: S7b }, // cut on "ditempel" — dari diagram ke pekerja
   ],
   8: [
-    { f: 1513, s: S8a },
-    { f: 1681, cut: true, s: S8b }, // cut on "dialiri air"
+    { f: 992, s: S8a },
+    { f: 1148, cut: true, s: S8b }, // cut on "dialiri air"
   ],
   9: [
-    { f: 1712, s: S9a },
-    { f: 1779, cut: true, s: S9b }, // cut on "dibuka kembali"
+    { f: 1518, s: S9a },
+    { f: 1597, cut: true, s: S9b }, // cut on "dibuka kembali"
   ],
-  10: [{ f: 1838, s: S10a }],
+  10: [{ f: 1628, s: S10a }],
 };
 
 // impact kicks: the image offset flips sign every frame, decays to 0 in 7 f; they start on the first frame
-// at/after the event. One kick: the pivot reveal — "Tapi ini yang jarang diceritakan" (42.26 s, f 1268).
-const KICKS: [number, number][] = [[42.26, 1.2]];
+// at/after the event. One kick: the pivot reveal — "Tapi inilah yang jarang diceritakan" (42.76 s, f 1283).
+const KICKS: [number, number][] = [[42.76, 1.2]];
 export const kickAt = (t: number) => {
   let a = 0;
   for (const [t0, g] of KICKS) {
@@ -205,24 +213,24 @@ const eyesAt = (x: number, z: number) => (f: number): V3 => [x, D0 + 1.6, z];
 export const DOF: Dof[] = [
   { f: 0, cInf: 0 }, // hook wide: bridge + river sharp
   { f: 40, dur: 30, cInf: 12, focus: eyesAt(-1, 38) }, // the two men sharp, bridge soft
-  { f: 160, cInf: 0 }, // 1831 high view (establishing)
-  { f: 235, dur: 20, cInf: 10, focus: eyesAt(0, 0) }, // engineer + granite block
-  { f: 312, cInf: 0 }, // sinking wide
-  { f: 414, cInf: 14, focus: eyesAt(-1.5, 33) }, // worried villager CU
-  { f: 508, cInf: 14, focus: eyesAt(2, 34) }, // engineer CU
-  { f: 578, cInf: 0 }, // square + DIJUAL sign wide
-  { f: 670, cInf: 10, focus: eyesAt(172, 70) }, // McCulloch in the desert
-  { f: 815, cInf: 0 }, // desert city wide
-  { f: 920, dur: 24, cInf: 12, focus: eyesAt(171, 70) }, // McCulloch MS
-  { f: 1031, cInf: 0 }, // journey wide
-  { f: 1096, cInf: 12, focus: () => [180, D0 + 1.0, 60] }, // numbered stone CU
-  { f: 1259, cInf: 10, focus: () => [0, D0 + 2.2, 6] }, // cross-section card
-  { f: 1417, cInf: 12, focus: eyesAt(1, 4) }, // worker placing the block
-  { f: 1513, cInf: 0 }, // dry-land bridge side wide
-  { f: 1681, cInf: 0 }, // canal water wide
-  { f: 1712, cInf: 0 }, // 1971 wide
-  { f: 1779, cInf: 14, focus: eyesAt(0, 2) }, // cheering crowd CU
-  { f: 1838, cInf: 0 }, // twist wide
+  { f: 301, cInf: 0 }, // 1831 high view (establishing)
+  { f: 386, dur: 20, cInf: 10, focus: eyesAt(0, 0) }, // engineer + granite block
+  { f: 447, cInf: 0 }, // sinking wide
+  { f: 495, cInf: 14, focus: eyesAt(-1.5, 33) }, // worried villager CU
+  { f: 526, cInf: 14, focus: eyesAt(2, 34) }, // engineer CU
+  { f: 582, cInf: 0 }, // square + DIJUAL sign wide
+  { f: 650, cInf: 10, focus: eyesAt(172, 70) }, // McCulloch in the desert
+  { f: 128, cInf: 0 }, // desert city wide
+  { f: 173, dur: 24, cInf: 12, focus: eyesAt(171, 70) }, // McCulloch MS
+  { f: 813, cInf: 0 }, // journey wide
+  { f: 837, cInf: 12, focus: () => [180, D0 + 1.0, 60] }, // numbered stone CU
+  { f: 1283, cInf: 10, focus: () => [0, D0 + 2.2, 6] }, // cross-section card
+  { f: 1464, cInf: 12, focus: eyesAt(1, 4) }, // worker placing the block
+  { f: 992, cInf: 0 }, // dry-land bridge side wide
+  { f: 1148, cInf: 0 }, // canal water wide
+  { f: 1518, cInf: 0 }, // 1971 wide
+  { f: 1597, cInf: 14, focus: eyesAt(0, 2) }, // cheering crowd CU
+  { f: 1628, cInf: 0 }, // twist wide
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

@@ -229,7 +229,7 @@ const stand = (cam: CamInfo, t: number, out: Stage, who: Who, x: number, z: numb
 };
 
 /** cheering crowd on the bridge deck (shot 9): townsfolk + a kid, waving on "dibuka kembali" */
-const CHEER_T = 59.3; // "dibuka" starts 59.3 s
+const CHEER_T = 53.22; // "dibuka" starts 53.22 s (words-v2)
 const deckCrowd = (cam: CamInfo, t: number, out: Stage) => {
   const on = t >= CHEER_T - LEAD;
   for (let i = 0; i < 10; i++) {
@@ -245,7 +245,7 @@ const deckCrowd = (cam: CamInfo, t: number, out: Stage) => {
 };
 
 /** everything with a face in shot `id` at time t — London Bridge di Arizona (10 scenes).
- *  Times below are VO seconds from audio/words.json. */
+ *  Times below are VO seconds from audio/words-v2.json (161 kata, 58.26 dtk). */
 export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
   const s = SHOTS[id - 1];
@@ -256,44 +256,44 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
   const WORK: Who = { i: 3, o: FARMER, okey: "work" };
   if (id === 1) { // HOOK: senja di Thames — insinyur + warga London menatap jembatan granit
     stand(cam, t, out, ENG, -3, 38, "neutral");
-    stand(cam, t, out, { i: 4, o: FOLK[1], okey: "f1" }, 1.5, 38.5, "smile");
+    stand(cam, t, out, { i: 4, o: FOLK[1], okey: "f1" }, 0.5, 38.5, "smile");
   } else if (id === 2) { // 1831: insinyur di atas dek mengangkat batu granit ("dibangun tahun 1831")
-    const lift = t >= 6.32;
+    const lift = t >= 10.65; // "dibangun" (words-v2)
     stand(cam, t, out, ENG, 0, 0, lift ? "grin" : "neutral");
     if (lift) out.fx.push({ key: "stone-lift", cw: 300, ch: 300, draw: (p) => fxStone(p, "1831"), x: 0, y: D0 + 2.15, z: 0, w: 0.42, h: 0.42 });
     stand(cam, t, out, { i: 5, o: FOLK[3], okey: "f3" }, -2.2, 2.5, "smile");
     stand(cam, t, out, { i: 6, o: FOLK[0], okey: "f0" }, 2.2, -2.5, "smile");
   } else if (id === 3) { // TENGGELAM: insinyur ukur di tepi, warga khawatir; retak berdenyut di pilar ("tenggelam… tidak kuat")
-    stand(cam, t, out, ENG, 2, 34, t >= 16.92 ? "pained" : "nervous");
+    stand(cam, t, out, ENG, 2, 34, t >= 17.54 ? "pained" : "nervous");
     stand(cam, t, out, { i: 10, o: FOLK[0], okey: "f0" }, -3.7, 33.5, "stern");
     stand(cam, t, out, { i: 11, o: FOLK[2], okey: "f2" }, -1.1, 34.5, "nervous");
     stand(cam, t, out, { i: 12, o: FOLK[5], okey: "f5" }, 4.4, 33.8, "nervous");
-    if (t >= 13.78) creakFx(t, [[-2.4, D0 - 2.5, 18], [2.4, D0 - 2.5, -18], [0, D0 - 3.5, 0]] as V3[], out, 0.9);
-  } else if (id === 4) { // DIJUAL: papan DIJUAL di alun-alun -> CUT: McCulloch di gurun ("Pembelinya… rencana gila")
-    if (t < 22.32) {
+    if (t >= 16.49) creakFx(t, [[-2.4, D0 - 2.5, 18], [2.4, D0 - 2.5, -18], [0, D0 - 3.5, 0]] as V3[], out, 0.9);
+  } else if (id === 4) { // DIJUAL: papan DIJUAL di alun-alun -> CUT: McCulloch di gurun ("April 1968… membelinya")
+    if (t < 21.66) { // CUT pada "April" (McCulloch muncul)
       stand(cam, t, out, { i: 13, o: FOLK[1], okey: "f1" }, 2.2, 41.5, "neutral");
       stand(cam, t, out, { i: 14, o: FOLK[4], okey: "f4" }, 7.4, 41.5, "nervous");
-      if (t >= 20.5) out.fx.push({ key: "coin", cw: 300, ch: 300, draw: fxCoin, x: 5, y: D0 + 2.6, z: 40, w: 0.3, h: 0.3 });
+      if (t >= 20.10) out.fx.push({ key: "coin", cw: 300, ch: 300, draw: fxCoin, x: 5, y: D0 + 2.6, z: 40, w: 0.3, h: 0.3 });
     } else {
-      stand(cam, t, out, MAC, 172, 70, t >= 26.36 ? "grin" : "neutral");
-      if (t >= 26.36 && t < 27.16) { // spark di atas kepala pada "rencana gila"
-        const u = q((t - 26.36) / 0.8, 30);
-        out.fx.push({ key: `spark${u}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u), x: 172, y: D0 + 2.5, z: 70, w: 0.8, h: 0.8 });
-      }
+      stand(cam, t, out, MAC, 172, 70, t >= 24.72 ? "grin" : "neutral"); // grin pada "membelinya"
     }
-  } else if (id === 5) { // KOTA BARU: McCulloch menunjuk danau + kota baru di gurun
+  } else if (id === 5) { // TARUHAN: McCulloch mempertaruhkan seluruh kota gurun barunya (spark pada "mempertaruhkan")
     stand(cam, t, out, MAC, 171, 70, "grin");
+    if (t >= 5.78 && t < 6.58) { // spark di atas kepala pada "mempertaruhkan" (v1: "rencana gila")
+      const u = q((t - 5.78) / 0.8, 30);
+      out.fx.push({ key: `spark${u}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u), x: 171, y: D0 + 2.5, z: 70, w: 0.8, h: 0.8 });
+    }
     stand(cam, t, out, { i: 15, o: FOLK[2], okey: "f2" }, 168.6, 68.5, "smile");
     stand(cam, t, out, { i: 16, o: FOLK[4], okey: "f4" }, 174.2, 68.8, "smile");
   } else if (id === 6) { // PERJALANAN: truk melintasi gurun + pekerja memberi nomor pada batu
-    const tx = 168 + Math.min(24, (t - 34.7) * 2.4); // truk berjalan +x pelan sepanjang shot
+    const tx = 168 + Math.min(24, (t - 27.43) * 2.4); // truk berjalan +x pelan sepanjang shot
     out.fx.push({ key: "truck", cw: 600, ch: 300, draw: fxTruck, x: tx, y: D0 + 0.55, z: 60, w: 3.6, h: 1.8 });
     stand(cam, t, out, WORK, 180, 61.5, "neutral");
     stand(cam, t, out, { i: 17, o: FOLK[0], okey: "f0" }, 177.5, 58.5, "smile");
-    if (t >= 36.54) out.fx.push({ key: "stone-num", cw: 300, ch: 300, draw: (p) => fxStone(p, "247"), x: 180, y: D0 + 0.28, z: 60, w: 0.5, h: 0.5 });
-    if (t >= 37.54) out.fx.push({ key: "stone-num2", cw: 300, ch: 300, draw: (p) => fxStone(p, "248"), x: 182.5, y: D0 + 0.28, z: 62, w: 0.5, h: 0.5 });
+    if (t >= 27.89) out.fx.push({ key: "stone-num", cw: 300, ch: 300, draw: (p) => fxStone(p, "247"), x: 180, y: D0 + 0.28, z: 60, w: 0.5, h: 0.5 });
+    if (t >= 28.63) out.fx.push({ key: "stone-num2", cw: 300, ch: 300, draw: (p) => fxStone(p, "248"), x: 182.5, y: D0 + 0.28, z: 62, w: 0.5, h: 0.5 });
   } else if (id === 7) { // PIVOT/KOREKSI: diagram potongan GRANIT vs BETON BARU -> pekerja menempel batu ke rangka beton
-    if (t < 47.24) {
+    if (t < 48.79) { // CUT pada "ditempel"
       // diagram potongan besar, dibillboard di depan jembatan (kamera S7a membingkainya close-up)
       out.fx.push({ key: "section", cw: 700, ch: 520, draw: fxSection, x: 0, y: D0 + 2.2, z: 6, w: 3.4, h: 2.53 });
     } else {
@@ -302,18 +302,18 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
       stand(cam, t, out, ENG, -2, 5, "smile");
     }
   } else if (id === 8) { // TANAH KERING + KANAL: jembatan di atas tanah kering, pekerja menggali -> air mengalir
-    if (t < 56.04) {
+    if (t < 38.26) { // CUT pada "dialiri"
       for (let i = 0; i < 3; i++) {
         const x = 16 + i * 3.2, z = 6 + i * 2.5;
         stand(cam, t, out, { i: 30 + i, o: i === 1 ? FARMER : FOLK[i % 6], okey: i === 1 ? "work" : `f${i % 6}` }, x, z, "neutral");
       }
-      if (t >= 54.9) { // debu galian pada "kanal digali"
-        const u = q((t - 54.9) / 0.62, 30);
+      if (t >= 37.07) { // debu galian pada "kanal digali"
+        const u = q((t - 37.07) / 0.62, 30);
         out.fx.push({ key: `dig${u}`, cw: 300, ch: 300, draw: (p) => fxPuff(p, u), x: 20, y: D0 + 0.4, z: 8, w: 1.2, h: 1.2 });
       }
     } else {
       // air mengalir di bawah jembatan: cincin air di permukaan kanal
-      const u = q(((t - 56.04) / 1.0) % 1, 30);
+      const u = q(((t - 38.26) / 1.0) % 1, 30);
       for (const [x, z] of [[-2, -8], [2, 4], [0, 14]] as const)
         out.fx.push({ key: `ring${u}`, cw: 600, ch: 600, draw: (p) => fxRing(p, u), x, y: 0.03, z, w: 3.0, h: 3.0, flat: true });
     }

@@ -16,14 +16,14 @@
 #   2. Tab Actions > "Render LondonBridgeShort chunks" > Run workflow > mode: test
 #      dulu (30 frame pertama — membuktikan LondonBridgeShort jalan di runner).
 #   3. Kalau test lolos, Run workflow > mode: full — 10 job paralel, satu per
-#      rentang (total 1952 frame, 1080x1920, 30 fps, 65.067 dtk).
+#      rentang (total 1748 frame, 1080x1920, 30 fps, 58.267 dtk).
 #   4. Download 10 artifact london-bridge-arizona-p*.zip, taruh di out/london-bridge-arizona/frames-*/,
 #      rakit mp4 bisu dengan ffmpeg lalu mux audio/mix.wav di VM.
 #
-# Rentang (semua frame 3D, dihitung dari TOTAL=1952): p01 0-195 | p02 196-391 | p03 392-587 | p04 588-783 | p05 784-979 | p06 980-1175 | p07 1176-1371 | p08 1372-1567 | p09 1568-1763 | p10 1764-1951.
+# Rentang (semua frame 3D, dihitung dari TOTAL=1748): p01 0-174 | p02 175-349 | p03 350-524 | p04 525-699 | p05 700-874 | p06 875-1049 | p07 1050-1224 | p08 1225-1399 | p09 1400-1574 | p10 1575-1747.
 #
 # Kualitas: jpegQuality 85 per frame (pola FOMO). Estimasi artifact total
-# ~300-380 MB (1952 frame 1080x1920), di bawah jatah 500 MB akun Free.
+# ~270-340 MB (1748 frame 1080x1920), di bawah jatah 500 MB akun Free.
 # TIDAK ada mining / crypto — ini render video biasa (Remotion + Three.js).
 
 name: Render LondonBridgeShort chunks
@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1952 frame"
+        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1748 frame"
         required: true
         default: test
         type: choice
@@ -79,7 +79,7 @@ jobs:
           path: out/demo/frames-london-bridge-arizona-test
           retention-days: 5
 
-  # ---- Mode full: 10 job paralel, 1952 frame (satu per rentang) ----
+  # ---- Mode full: 10 job paralel, 1748 frame (satu per rentang) ----
   render:
     if: inputs.mode == 'full'
     runs-on: ubuntu-24.04
@@ -89,25 +89,25 @@ jobs:
       matrix:
         include:
           - chunk: "p01"
-            range: "0-195"
+            range: "0-174"
           - chunk: "p02"
-            range: "196-391"
+            range: "175-349"
           - chunk: "p03"
-            range: "392-587"
+            range: "350-524"
           - chunk: "p04"
-            range: "588-783"
+            range: "525-699"
           - chunk: "p05"
-            range: "784-979"
+            range: "700-874"
           - chunk: "p06"
-            range: "980-1175"
+            range: "875-1049"
           - chunk: "p07"
-            range: "1176-1371"
+            range: "1050-1224"
           - chunk: "p08"
-            range: "1372-1567"
+            range: "1225-1399"
           - chunk: "p09"
-            range: "1568-1763"
+            range: "1400-1574"
           - chunk: "p10"
-            range: "1764-1951"
+            range: "1575-1747"
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node 22
