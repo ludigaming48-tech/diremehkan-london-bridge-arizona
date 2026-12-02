@@ -111,34 +111,49 @@ const rolled = (s: (f: number) => Shot, roll: number) => (f: number): Shot => ({
 // ---- framings (f -> camera); each pushes in from the frame its key starts ----
 // shot 1 (hook, golden Thames): wide of the granite bridge over the river -> MS of the two men on the bank
 const S1a = (f: number) => dolly([16, D0 + 4.5, 64], [0, D0 + 2.5, 0], pushK(f, 0, 0.0025), { fov: 46 });
-const S1b = (f: number) => dolly([5.5, D0 + 1.9, 47], [-1, D0 + 1.5, 38], pushK(f, 40, 0.002), { fov: 40, roll: -0.03 });
+// v4: S1b digeser + dilebar (fov 40→44) supaya KEDUA pria muat — v3: insinyur di luar frame kiri
+const S1b = (f: number) => dolly([3, D0 + 2.2, 46], [-0.55, D0 + 1.6, 38], pushK(f, 40, 0.002), { fov: 44, roll: -0.03 });
 // shot 2 (1831, day): high view down at the bridge (flash + year card) -> engineer on the deck with a granite block
 const S2a = (f: number) => zoom([0, D0 + 9, 36], [0, D0 + 2, 0], 50, pushK(f, 301, 0.002));
-const S2b = (f: number) => dolly([3.5, D0 + 2.4, 12], [0, D0 + 1.6, 0], pushK(f, 386, 0.002), { fov: 40 });
+// v4: S2b LOW ANGLE dari permukaan dek (memandang ke atas ke insinyur yang mengangkat batu)
+const S2b = (f: number) => dolly([2.2, D0 + 0.6, 9], [0, D0 + 2.6, 0], pushK(f, 386, 0.002), { fov: 40 });
 // shot 3 (sinking, day): bridge end + bank, engineer measuring, worried townsfolk -> CU worried villager -> CU engineer
 const S3a = (f: number) => dolly([-7, D0 + 2, 46], [0, D0 + 1, 32], pushK(f, 447, 0.0025), { fov: 42 });
-const S3b = (f: number) => dolly([-3.5, D0 + 1.8, 38], [-1.5, D0 + 1.2, 33], pushK(f, 495, 0.002), { fov: 34 });
-const S3c = (f: number) => dolly([4, D0 + 1.6, 40], [2, D0 + 1.6, 34], pushK(f, 526, 0.0025), { fov: 34 });
+// v4: S3b mundur (z 38→41) + look ke pilar (z 33→28) supaya retak di pilar terbaca di belakang warga
+const S3b = (f: number) => dolly([-4.5, D0 + 2.0, 41], [-1.5, D0 + 1.0, 28], pushK(f, 495, 0.002), { fov: 34 });
+const S3c = (f: number) => dolly([4.5, D0 + 1.6, 39], [2, D0 + 1.7, 34], pushK(f, 526, 0.0025), { fov: 32 });
 // shot 4 (sold, day): square + DIJUAL sign -> CUT to McCulloch in the desert (wide, pointing west)
 const S4a = (f: number) => dolly([-4, D0 + 2, 48], [3, D0 + 1.5, 40], pushK(f, 582, 0.002), { fov: 40 });
 const S4b = (f: number) => dolly([168, D0 + 3, 60], [172, D0 + 1.5, 70], pushK(f, 650, 0.002), { fov: 44 });
 // shot 5 (taruhan, golden desert): wide desert + new houses + lake -> MS McCulloch pointing at the lake (spark di cast pada "mempertaruhkan")
 const S5a = (f: number) => dolly([150, D0 + 5, 48], [185, D0 + 1.5, 72], pushK(f, 128, 0.002), { fov: 46 });
-const S5b = (f: number) => dolly([167, D0 + 2, 63], [171, D0 + 1.6, 70], pushK(f, 173, 0.002, 0.005, 30), { fov: 38 });
+// v4: S5b lebih dekat ke jabat tangan (8.1→6.0 m; rencana 5.0 m DITOLAK hitungan frame — pasangan 2,05 m
+// butuh half-width ≥1,03 m → jarak ≥6 m di fov 38, kalau tidak tepi kartu terpotong)
+const S5b = (f: number) => dolly([168, D0 + 2.1, 65], [171.2, D0 + 1.4, 70], pushK(f, 173, 0.002, 0.005, 30), { fov: 38 });
 // shot 6 (journey, day desert): wide desert road — truck + workers + numbered stones -> CU numbered stone
-const S6a = (f: number) => dolly([160, D0 + 3, 48], [182, D0 + 1, 60], pushK(f, 813, 0.002), { fov: 44 });
-const S6b = (f: number) => dolly([176, D0 + 1.8, 55], [180, D0 + 1, 60], pushK(f, 837, 0.0025), { fov: 36 });
+// v4: S6a TRACKING — kamera mengikuti truk (x = tx-7, z 52), bukan wide statis
+const S6a = (f: number) => { const tx = 168 + Math.min(24, (T(f) - 27.43) * 2.4); return dolly([tx - 7, D0 + 3, 52], [tx, D0 + 1, 60], pushK(f, 813, 0.002), { fov: 44 }); };
+// v4: S6b EXTREME CU batu bernomor (lebih dekat + lebih rendah dari v3)
+const S6b = (f: number) => dolly([178.6, D0 + 1.2, 58.2], [180, D0 + 1.2, 60.5], pushK(f, 837, 0.0025), { fov: 34 });
 // shot 7 (pivot, day): CU of the cross-section card (GRANIT vs BETON BARU) -> worker placing a granite block on the deck
-const S7a = (f: number) => dolly([0, D0 + 2.4, 15], [0, D0 + 2.2, 6], pushK(f, 1283, 0.002), { fov: 36 });
+// v4: S7a mundur 1.5 m + fov 36→38 (kartu 3.1 m + tumpukan foreground muat tanpa label mepet tepi)
+const S7a = (f: number) => dolly([0, D0 + 2.4, 16.5], [0, D0 + 2.2, 6], pushK(f, 1283, 0.002), { fov: 38 });
 const S7b = (f: number) => dolly([5, D0 + 2.2, 12], [1, D0 + 1.4, 4], pushK(f, 1464, 0.002), { fov: 38 });
 // shot 8 (dry land + canal, golden): bridge side view (arches) + dry foreground + diggers -> low over the water, canal full
 const S8a = (f: number) => dolly([34, D0 + 3.5, 22], [0, D0 + 2, 0], pushK(f, 992, 0.002), { fov: 46 });
-const S8b = (f: number) => dolly([16, D0 + 1.6, 42], [0, D0 + 0.8, 0], pushK(f, 1148, 0.002), { fov: 42 });
+// v4: S8b lebih rendah (D0+1.6→D0+1.2) + fov 42→44 — "low over water". CATATAN: rencana "[18,1.2,44]" dibaca
+// sebagai D0+1.2 — y=1.2 absolut akan menenggelamkan kamera 4,8 m DI BAWAH tanah (D0=6) di z=44.
+const S8b = (f: number) => dolly([18, D0 + 1.2, 44], [0, D0 + 1, 0], pushK(f, 1148, 0.002), { fov: 44 });
 // shot 9 (1971, day): wide bridge + crowd on the deck, flags -> CU cheering townsfolk on the deck
 const S9a = (f: number) => dolly([12, D0 + 6, 52], [0, D0 + 2, 0], pushK(f, 1518, 0.0016), { fov: 48 });
-const S9b = (f: number) => dolly([4, D0 + 2, 10], [0, D0 + 1.6, 2], pushK(f, 1597, 0.0025), { fov: 34 });
-// shot 10 (twist, golden): high wide — bridge + canal + desert at sunset, the two men on the bank
-const S10a = (f: number) => dolly([42, D0 + 9, 58], [0, D0 + 2.5, 0], pushK(f, 1628, 0.0016), { fov: 46 });
+// v4: S9b GROUND-LEVEL di atas dek (0.5 m), membidik anak yang melompat (-1.5, -8.8). CATATAN: rencana
+// "[3, D0+0.5, 8]" DITOLAK — x=3 di luar tepi dek (parapet menutupi anak); kamera dipindah ke (2.0, -4),
+// di atas dek, dengan look yang sama-sama membidik anak (posisi anak ikut rumus crowd baru z=-24+i*3.8).
+const S9b = (f: number) => dolly([2.0, D0 + 0.5, -4], [-1.5, D0 + 1.8, -8.8], pushK(f, 1597, 0.0025), { fov: 38 });
+// shot 10 (twist, golden): v4 — desert medium (dua pria + papan ARIZONA) -> CUT f1695 ke wide senja (framing v3)
+// v4: S10a BARU — medium gurun; S10b = framing wide v3 (dipindah ke key kedua)
+const S10a = (f: number) => dolly([141, D0 + 2.2, 59], [151.5, D0 + 1.8, 51], pushK(f, 1628, 0.0016), { fov: 46 });
+const S10b = (f: number) => dolly([42, D0 + 9, 58], [0, D0 + 2.5, 0], pushK(f, 1695, 0.0016), { fov: 46 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -178,7 +193,10 @@ const CAMS: Record<number, Key[]> = {
     { f: 1518, s: S9a },
     { f: 1597, cut: true, s: S9b }, // cut on "dibuka kembali"
   ],
-  10: [{ f: 1628, s: S10a }],
+  10: [
+    { f: 1628, s: S10a }, // v4: desert medium — dua pria + papan ARIZONA
+    { f: 1695, cut: true, s: S10b }, // v4: CUT ke wide senja (framing v3)
+  ],
 };
 
 // impact kicks: the image offset flips sign every frame, decays to 0 in 7 f; they start on the first frame
@@ -212,7 +230,7 @@ export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) =
 const eyesAt = (x: number, z: number) => (f: number): V3 => [x, D0 + 1.6, z];
 export const DOF: Dof[] = [
   { f: 0, cInf: 0 }, // hook wide: bridge + river sharp
-  { f: 40, dur: 30, cInf: 12, focus: eyesAt(-1, 38) }, // the two men sharp, bridge soft
+  { f: 40, dur: 30, cInf: 12, focus: eyesAt(-0.55, 38) }, // the two men sharp, bridge soft (v4: fokus di tengah pasangan)
   { f: 301, cInf: 0 }, // 1831 high view (establishing)
   { f: 386, dur: 20, cInf: 10, focus: eyesAt(0, 0) }, // engineer + granite block
   { f: 447, cInf: 0 }, // sinking wide
@@ -221,7 +239,7 @@ export const DOF: Dof[] = [
   { f: 582, cInf: 0 }, // square + DIJUAL sign wide
   { f: 650, cInf: 10, focus: eyesAt(172, 70) }, // McCulloch in the desert
   { f: 128, cInf: 0 }, // desert city wide
-  { f: 173, dur: 24, cInf: 12, focus: eyesAt(171, 70) }, // McCulloch MS
+  { f: 173, dur: 24, cInf: 12, focus: eyesAt(171.2, 70) }, // handshake MS (v4: fokus di titik jabat)
   { f: 813, cInf: 0 }, // journey wide
   { f: 837, cInf: 12, focus: () => [180, D0 + 1.0, 60] }, // numbered stone CU
   { f: 1283, cInf: 10, focus: () => [0, D0 + 2.2, 6] }, // cross-section card
@@ -229,8 +247,9 @@ export const DOF: Dof[] = [
   { f: 992, cInf: 0 }, // dry-land bridge side wide
   { f: 1148, cInf: 0 }, // canal water wide
   { f: 1518, cInf: 0 }, // 1971 wide
-  { f: 1597, cInf: 14, focus: eyesAt(0, 2) }, // cheering crowd CU
-  { f: 1628, cInf: 0 }, // twist wide
+  { f: 1597, cInf: 14, focus: eyesAt(-1.5, -8.8) }, // jumping kid CU (v4: posisi anak ikut crowd baru)
+  { f: 1628, cInf: 10, focus: eyesAt(151.5, 51) }, // v4: desert medium — dua pria + papan ARIZONA tajam
+  { f: 1695, cInf: 0 }, // v4: twist wide (CUT f1695)
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

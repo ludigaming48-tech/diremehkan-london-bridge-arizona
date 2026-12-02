@@ -555,6 +555,15 @@ const houseDetail = (b: Batch, m: THREE.Matrix4, w: number, d: number, h: number
 };
 
 // ---------------- painted extras ----------------
+/** v4: written shop sign (wood frame + cream panel + dark serif text) for the riverfront fronts */
+const shopTex = (label: string) => ctex("shop" + label, 700, 260, (g) => {
+  g.fillStyle = "#7a4f33"; g.fillRect(0, 0, 700, 260);
+  g.fillStyle = "#f6ecd2"; g.fillRect(12, 12, 676, 236);
+  g.strokeStyle = "#2e2a36"; g.lineWidth = 8; g.strokeRect(24, 24, 652, 212);
+  g.fillStyle = "#2e2a36"; g.font = "bold 104px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(label, 350, 138);
+});
+
 const chapelTex = () => ctex("chapel", 512, 512, (g) => {
   g.fillStyle = "#e9e0cc"; g.fillRect(0, 0, 512, 512);
   g.fillStyle = "rgba(0,0,0,.06)"; for (let y = 0; y < 512; y += 32) g.fillRect(0, y, 512, 2);
@@ -593,10 +602,23 @@ export const buildTown = (root: THREE.Object3D, kit: Kit, rays: Ray[] = []) => {
     const away = bank > 0 ? Math.PI : 0; // fronts face the river
     // riverfront rows, fronts on the quay at |z| = 36.5
     for (const sx of [-1, 1]) {
-      let x = 8.5;
+      let x = 8.5, n = 0;
       while (x < 134) {
         const w = pick([7, 9]), h = pick([7, 8.4, 9.8]), cx = sx * (x + w / 2), cz = bank * 40.5;
         house(b, cx, cz, away, w, 8, h, Math.floor(r() * 8));
+        n++;
+        // v4: written shop signs on the riverfront fronts (density: text on objects, cf. reference
+        // sponsor boards; the guard replicates house()'s own inTheWay check so a sign never floats
+        // where the house was skipped)
+        if (n === 3 || n === 6 || n === 9) {
+          const label = ["BAKERY", "TAVERN", "SMITHY"][(n / 3 - 1) | 0];
+          const hx = w / 2 + 0.6, hz = 4.6;
+          if (!inTheWay(cx - hx, cx + hx, D0, D0 + h + 8 * 0.42 + 1.2, cz - hz, cz + hz)) {
+            const sm = lam("shop" + label, () => ({ map: shopTex(label) }));
+            b.add(new THREE.PlaneGeometry(1.9, 0.7), sm,
+              new THREE.Matrix4().makeRotationY(bank > 0 ? Math.PI : 0).setPosition(cx, D0 + 3.4, bank * 36.42));
+          }
+        }
         x += w + (r() < 0.25 ? 2.5 : 0.25);
       }
     }

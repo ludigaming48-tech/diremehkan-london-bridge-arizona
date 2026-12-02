@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { Batch, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, ctex, stoneHD, cobbleHD, grassHD, waterNear, waterFar, cloudHD } from "./paint";
+import { beam, bed, ctex, stoneHD, cobbleHD, grassHD, sandHD, planksHD, sackTex, waterNear, waterFar, cloudHD } from "./paint";
 import { Pen } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
@@ -108,6 +108,7 @@ export class World {
   private clouds: THREE.Mesh[] = [];
   private saleSign = new THREE.Group();
   private digPiles = new THREE.Group();
+  private diagProps = new THREE.Group(); // v4: shot-7 foreground pile (granite stack + cement sack)
   private frustum = new THREE.Frustum();
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
 
@@ -170,8 +171,11 @@ export class World {
     M.iron = twoTone(new THREE.MeshPhongMaterial({ color: "#3d414c", specular: "#8a8a8a", shininess: 60 }), 0.15);
     M.wood = lam("wood", () => ({ map: beam() }));
     M.bed = lam("bed", () => ({ map: bed() }));
-    M.sand = lam("sand", () => ({ color: "#e2c992" }));
-    M.road = lam("road", () => ({ color: "#b98d5f" }));
+    M.sand = lam("sand", () => ({ map: sandHD() })); // v4: textured sand (was flat #e2c992 — the "empty orange ground")
+    M.road = lam("road", () => ({ map: sandHD(), color: "#b98d5f" })); // sandHD tinted darker for the desert road
+    M.planks = lam("planksHD", () => ({ map: planksHD() })); // v4: crate / water-tower tank (was flat wood)
+    M.cactus = lam("cactus", () => ({ color: "#4f7d3c" }));
+    M.sack = lam("sack", () => ({ map: sackTex() })); // v4: burlap cement sack, CEMENT stencil
     M.dirt = lam("dirt", () => ({ color: "#8a6a4a" }));
     M.lamp = lam("lamp", () => ({ color: "#ffe2b0", emissive: "#ff9a3c", emissiveIntensity: 0.5 }));
     for (const s of [-1, 1]) {
@@ -275,6 +279,93 @@ export class World {
     const havasuPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 0.12), M.wood);
     havasuPost.position.set(GATE[0], D0 + 1.15, GATE[2]);
     R.add(havasuBoard, havasuBack, havasuPost);
+    // ---- v4 desert density: saguaro cacti + ARIZONA sign + water tower + crates + route-board posts ----
+    // (the twist must read as DESERT: cactus + textured sand + written signs — L 05:03 + 05:32 per-object texture)
+    // Cactus placement (frame math, 05:36): (158,47) sits on the S10a sightline BEHIND the men (background cactus
+    // between them) — the first spot (146,54) covered the engineer; (168,68)/(200,68) sit NORTH of the truck road
+    // (z 55..65) so they read in the S6a background instead of colliding with the tracking camera path (z 52).
+    {
+      const cb = new Batch();
+      const cactus = (x: number, z: number, s: number) => {
+        const T = 0.55 * s, H = 2.6 * s;
+        cb.add(boxGeo(V(x - T / 2, D0, z - T / 2), V(x + T / 2, D0 + H, z + T / 2), 2), M.cactus);
+        for (const [sx, ay] of [[-1, D0 + H * 0.45], [1, D0 + H * 0.58]] as const) {
+          const ax0 = x + sx * T / 2, ax1 = x + sx * (T / 2 + 0.75 * s);
+          cb.add(boxGeo(V(Math.min(ax0, ax1), ay, z - T * 0.3), V(Math.max(ax0, ax1), ay + T * 0.62, z + T * 0.3), 2), M.cactus);
+          const vx = x + sx * (T / 2 + 0.58 * s);
+          cb.add(boxGeo(V(vx - T * 0.3, ay, z - T * 0.3), V(vx + T * 0.3, ay + 1.05 * s, z + T * 0.3), 2), M.cactus);
+        }
+      };
+      // kept off the truck road (z 55..65, x 148..212) and away from houses/fence/signs
+      for (const [x, z, s] of [[158, 47, 1.1], [168, 68, 0.9], [180, 68, 1.25], [178, 72, 1.0], [192, 70, 0.85],
+        [200, 68, 1.15], [215, 75, 1.3], [160, 100, 1.0], [195, 100, 0.9], [170, 110, 1.2]] as const) cactus(x, z, s);
+      cb.build(R);
+    }
+    // ARIZONA sign at the desert gate (double-sided, like the Havasu sign)
+    const arizTex = ctex("arizonaSign", 700, 300, (g) => {
+      g.fillStyle = "#8a5a3a"; g.fillRect(0, 0, 700, 300);
+      g.fillStyle = "#f6ecd2"; g.fillRect(14, 14, 672, 272);
+      g.fillStyle = "#2e2a36"; g.font = "bold 110px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("ARIZONA", 350, 118);
+      g.font = "bold 52px serif"; g.fillText("LONDON BRIDGE • 2 MI", 350, 218);
+    });
+    const arizBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.73),
+      new THREE.MeshBasicMaterial({ map: arizTex, color: 0xe6e6e6, side: THREE.DoubleSide }));
+    arizBoard.layers.set(NOINK);
+    arizBoard.position.set(152, D0 + 1.9, 49.5); arizBoard.rotation.y = -Math.PI / 2;
+    const arizBack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.79, 1.76), M.wood);
+    arizBack.position.set(152.04, D0 + 1.9, 49.5);
+    R.add(arizBoard, arizBack);
+    for (const pz of [49.0, 50.0]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 0.12), M.wood); p.position.set(152, D0 + 1.15, pz); R.add(p); }
+    // water tower (200, 90): 4 legs + planks tank + iron roof cap + WATER board on the road-facing side
+    {
+      const wb = new Batch();
+      for (const [dx, dz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]] as const)
+        wb.add(boxGeo(V(200 + dx - 0.12, D0, 90 + dz - 0.12), V(200 + dx + 0.12, D0 + 5.2, 90 + dz + 0.12), 2), M.wood);
+      for (const y0 of [2.2, 4.0]) {
+        wb.add(boxGeo(V(198.9, D0 + y0, 88.9), V(201.1, D0 + y0 + 0.18, 89.1), 2), M.wood);
+        wb.add(boxGeo(V(198.9, D0 + y0, 90.9), V(201.1, D0 + y0 + 0.18, 91.1), 2), M.wood);
+      }
+      wb.add(boxGeo(V(198.4, D0 + 5.2, 88.4), V(201.6, D0 + 7.8, 91.6), 2), M.planks);
+      wb.add(boxGeo(V(198.2, D0 + 7.8, 88.2), V(201.8, D0 + 8.1, 91.8), 2), M.iron);
+      wb.build(R);
+    }
+    const waterTex = ctex("waterSign", 500, 200, (g) => {
+      g.fillStyle = "#3b3f52"; g.fillRect(0, 0, 500, 200);
+      g.fillStyle = "#f6ecd2"; g.font = "bold 104px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("WATER", 250, 108);
+    });
+    const waterBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.64),
+      new THREE.MeshBasicMaterial({ map: waterTex, color: 0xe6e6e6 }));
+    waterBoard.layers.set(NOINK);
+    waterBoard.position.set(200, D0 + 6.5, 88.32); waterBoard.rotation.y = Math.PI;
+    R.add(waterBoard);
+    // wooden crates beside the bet table (the cheque sits on the big crate, shot 5)
+    {
+      const cb = new Batch();
+      cb.add(boxGeo(V(170.75, D0, 68.75), V(171.65, D0 + 0.9, 69.65), 2), M.planks);
+      cb.add(boxGeo(V(171.9, D0, 68.9), V(172.5, D0 + 0.55, 69.5), 2), M.planks);
+      cb.build(R);
+    }
+    // route-board posts (the fxRoute board hangs between them, shot 5)
+    for (const px of [183.2, 186.8]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), M.wood);
+      p.position.set(px, D0 + 0.55, 75); p.castShadow = true; R.add(p);
+    }
+    // shot-7 foreground: material pile flanking the reveal diagram (visible ONLY in shot 7 —
+    // the pile would sit mid-deck in other shots; toggled in update() like saleSign/digPiles)
+    {
+      const g1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), M.granite);
+      g1.position.set(0.9, D0 + 0.35, 10);
+      const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.6), M.granite);
+      g2.position.set(0.9, D0 + 1.05, 10);
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.9), M.sack);
+      sk.position.set(-0.9, D0 + 0.275, 9.5);
+      this.diagProps.add(g1, g2, sk);
+      this.diagProps.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+      this.diagProps.visible = false;
+      R.add(this.diagProps);
+    }
     // granite block stack near the south bridge end (construction material, shot 7)
     {
       const gb = new Batch();
@@ -445,6 +536,7 @@ export class World {
     this.poseBridge(t);
     this.saleSign.visible = id === 4; // DIJUAL sign only in the sale shot
     this.digPiles.visible = id === 8; // dirt piles + trench only while the canal is dug
+    this.diagProps.visible = id === 7; // v4: material pile only flanking the reveal diagram
     for (const sm of this.smoke) {
       const u = (t * 0.11 + sm.k) % 1, sz = 3 + u * 9;
       sm.m.position.set(sm.top[0] - u * 18, sm.top[1] + u * 13 + u * u * 4, sm.top[2] + u * 3);

@@ -565,6 +565,64 @@ export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
   }
 });
 
+/** Desert sand, 1024 px = 4 m x 4 m (desert quads tile 4 m): warm sand base with broad tone drift,
+ *  soft dune-ripple bands (low contrast on purpose — hard stripes read as candy under golden light,
+ *  cf. furrowHD), pebble speckle and a few dry-grass flecks. Replaces the flat #e2c992 desert quads
+ *  that read as empty orange paint in v3 (London Bridge audit: "tanah oranye kosong"). */
+export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#e2c992"; g.fillRect(0, 0, S, S);
+  // broad tone drift (sand is never one tan)
+  for (let i = 0; i < 14; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 120, 300), light = r() > 0.45;
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "236,217,168" : "201,168,106", light ? 0.22 : 0.26));
+  }
+  // dune ripples: soft horizontal bands, ~1 m apart
+  for (let k = 0; k < 4; k++) {
+    const y0 = k * 256 + U(r, 0, 80);
+    const gr = g.createLinearGradient(0, y0, 0, y0 + 256);
+    gr.addColorStop(0, "rgba(201,168,106,0.0)"); gr.addColorStop(0.5, "rgba(201,168,106,0.20)");
+    gr.addColorStop(0.75, "rgba(240,224,184,0.16)"); gr.addColorStop(1, "rgba(201,168,106,0.0)");
+    g.fillStyle = gr; g.fillRect(0, y0, S, 256);
+  }
+  // pebbles: angular lumps, warm tan / dark umber / pale
+  for (let i = 0; i < 260; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 3, 11), ry = rx * U(r, 0.5, 0.8);
+    const col = pick(r, ["#c9a86a", "#a87b4e", "#8a6a4a", "#ecd9a8", "#b98d5f"]);
+    wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+      g.fillStyle = col; g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
+      g.fillStyle = "rgba(245,230,190,0.18)"; g.beginPath(); g.ellipse(xx - rx * 0.25, yy - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 500; i++) { // fine grit
+    g.fillStyle = pick(r, ["rgba(138,106,74,0.32)", "rgba(240,224,184,0.30)", "rgba(185,141,95,0.32)"]);
+    g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 0.8, 2.2), 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 22; i++) { // dry-grass flecks
+    const x = U(r, 0, S), y = U(r, 0, S), a = U(r, 0, Math.PI);
+    g.strokeStyle = "rgba(168,150,90,0.6)"; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * U(r, 6, 14), y + Math.sin(a) * U(r, 6, 14)); g.stroke();
+  }
+});
+
+/** Burlap cement sack: woven tan + dark CEMENT stencil (per-object texture, v4 — L 05:32 "Detail tekstur
+ *  visual Objek": tiap permukaan/benda bertekstur, bukan bidang datar polos). */
+export const sackTex = () => ctex("sackTex", 256, 256, (g, r) => {
+  const S = 256;
+  g.fillStyle = "#c9a878"; g.fillRect(0, 0, S, S);
+  // burlap weave: horizontal + vertical threads
+  for (let y = 0; y < S; y += 8) { g.fillStyle = "rgba(120,90,50,0.22)"; g.fillRect(0, y, S, 2); }
+  for (let x = 0; x < S; x += 8) { g.fillStyle = "rgba(120,90,50,0.18)"; g.fillRect(x, 0, 2, S); }
+  // stains
+  for (let i = 0; i < 8; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 12, 34);
+    g.fillStyle = "rgba(90,66,40,0.16)"; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+  g.fillStyle = "#4a3524"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "bold 44px Arial, sans-serif"; g.fillText("CEMENT", 128, 108);
+  g.font = "bold 30px Arial, sans-serif"; g.fillText("50 KG", 128, 158);
+});
+
 /** Distant hill wash, 1024 px stretched over a whole hill sphere: very low-contrast olive blotches only
  *  (the sphere UV stretches one tile over 100+ m, so this is broad vegetation mottling, not detail). The
  *  hill material tints it with its own olive colour, so hills stop reading as flat pale-green domes. */

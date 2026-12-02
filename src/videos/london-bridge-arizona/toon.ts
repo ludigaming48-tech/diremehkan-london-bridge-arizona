@@ -944,6 +944,23 @@ export const fxCoin = (p: Pen) => {
   for (let i = 0; i < 10; i++) { const a = (Math.PI / 5) * i - Math.PI / 2, r = i % 2 ? 26 : 58; pts.push([150 + r * Math.cos(a), 150 + r * Math.sin(a)]); }
   p.poly(pts, "#fff3b0", 6);
 };
+/** the purchase cheque on a 500 x 300 canvas: bank cheque for $2.460.000 to Robert McCulloch, 1968
+ *  (the bet made tangible — diegetic stakes, cf. the reference's LAP 29/30 scoreboard). */
+export const fxCheck = (p: Pen) => {
+  const g = p.g;
+  p.poly(rrect(10, 10, 490, 290, 16), "#fbf8f1", 8);
+  p.poly(rrect(10, 10, 490, 290, 16), null, 6);
+  g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = INK;
+  g.font = "bold 34px Arial, sans-serif"; g.fillText("BANK OF LONDON", 34, 52);
+  g.font = "30px Arial, sans-serif"; g.fillText("April 1968", 330, 52);
+  p.stroke([[34, 84], [466, 84]], 3, "#8a8378");
+  g.font = "bold 58px Arial, sans-serif"; g.fillText("$2.460.000", 34, 140);
+  g.font = "30px Arial, sans-serif"; g.fillText("Robert McCulloch", 34, 200);
+  // signature scribble + stamp
+  p.stroke([[300, 218], [330, 198], [352, 224], [380, 200], [408, 220], [436, 202]], 4, "#2e2a36");
+  p.ell(420, 140, 52, 34, "#c0353a", 5);
+  g.font = "bold 22px Arial, sans-serif"; g.textAlign = "center"; g.fillStyle = "#c0353a"; g.fillText("PAID", 420, 140);
+};
 /** king's crown on a 400 x 300 canvas: gold band + three points + red jewels */
 export const fxCrown = (p: Pen) => {
   p.poly([[80, 240], [80, 120], [150, 180], [200, 80], [250, 180], [320, 120], [320, 240]], "#f2c230", 10);
@@ -1004,7 +1021,11 @@ export const fxStone = (p: Pen, label: string) => {
   for (const [x, y] of [[70, 110], [120, 90], [190, 120], [230, 95], [90, 200], [160, 210], [220, 190]] as const)
     p.dot(x, y, 4, "#a89c86");
   p.stroke([[44, 82], [256, 82]], 5, "#e6dccd");
-  g.font = "bold 96px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  // auto-fit: long labels ("FRAGILE") shrink instead of overflowing the stone (96 px fits "247"/"1831")
+  let fs = 96;
+  g.font = `bold ${fs}px Arial, sans-serif`;
+  while (fs > 28 && g.measureText(label).width > 210) { fs -= 4; g.font = `bold ${fs}px Arial, sans-serif`; }
+  g.textAlign = "center"; g.textBaseline = "middle";
   g.fillStyle = INK; g.fillText(label, 150, 158);
 };
 /** a flatbed truck carrying granite blocks, side view, on a 600 x 300 canvas */
@@ -1062,4 +1083,29 @@ export const fxSection = (p: Pen) => {
     p.stroke([[x, 392], [x, 380]], 5, INK);
     p.poly([[x - 8, 392], [x + 8, 392], [x, 404]], INK, 0);
   }
+};
+/** roadside route board on a 700 x 520 canvas — the stones' journey made visible (diegetic stakes):
+ *  LONDON 1831 -> PANAMA -> LONG BEACH -> ARIZONA 1971, dashed red route, one dot per stop. */
+export const fxRoute = (p: Pen) => {
+  const g = p.g;
+  p.poly(rrect(14, 14, 686, 506, 40), "#f6ecd2", 0);
+  p.poly(rrect(14, 14, 686, 506, 40), null, 14);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = INK;
+  g.font = "bold 52px Arial, sans-serif"; g.fillText("RUTE BATU GRANIT", 350, 72);
+  // dashed route line
+  p.stroke([[110, 300], [260, 200], [430, 210], [590, 300]], 6, "#c0353a");
+  const stops: [number, number, string, string][] = [
+    [110, 300, "LONDON", "1831"], [260, 200, "PANAMA", ""], [430, 210, "LONG BEACH", ""], [590, 300, "ARIZONA", "1971"],
+  ];
+  for (const [x, y, name, year] of stops) {
+    p.ell(x, y, 26, 26, "#c0353a", 6);
+    p.ell(x, y, 12, 12, "#fbf8f1", 0);
+    g.font = "bold 34px Arial, sans-serif"; g.fillStyle = INK; g.fillText(name, x, y + 58);
+    if (year) { g.font = "bold 30px Arial, sans-serif"; g.fillText(year, x, y + 96); }
+  }
+  // tiny ship + truck glyphs on the route (drawn, never emoji — headless Chrome may lack the glyphs)
+  p.poly([[322, 168], [345, 128], [368, 168]], "#2f6fd4", 4); // ship sail
+  p.poly([[315, 168], [375, 168], [360, 186], [330, 186]], "#8a5a34", 4); // ship hull
+  p.poly(rrect(492, 246, 536, 268, 4), "#c25a3a", 4); // truck cab + bed
+  p.ell(502, 272, 7, 7, "#1d1b22", 3); p.ell(526, 272, 7, 7, "#1d1b22", 3);
 };
