@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1748 frame; stills = 34 still §8 gate (D1-D8 + cut baru + persentil H1)"
+        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1748 frame; stills = 40 still §8 gate (D1-D8 + cut baru + persentil H1 + celah S1a/S3a/S4b/S6a/S9a + wave f1596)"
         required: true
         default: test
         type: choice
@@ -80,10 +80,11 @@ jobs:
           path: out/demo/frames-london-bridge-arizona-test
           retention-days: 5
 
-  # ---- Mode stills: 1 job, 34 still §8 gate (stills-first sebelum FULL — L 2026-12-03 07:28) ----
+  # ---- Mode stills: 1 job, 40 still §8 gate (stills-first sebelum FULL — L 2026-12-03 07:28) ----
   # Frame: S9b 1612,1597 | S6b 914,837 | S5b 237,173 | S4a 600,616 | S2b 416,430 | S5a 150 |
   #   S3b 510, S3b2 512,519, S3c 526,560 | S8a 1070 | S10 1650,1695,1700,1740 | S7 1400,1464 |
-  #   S1b 64 | S8b 1148,1260 | S2a 386 | H1 persentil 87,437,874,1311,1660 | S6a2 825,831.
+  #   S1b 64 | S8b 1148,1260 | S2a 386 | H1 persentil 87,437,874,1311,1660 | S6a2 825,831 |
+  #   r2: celah cakupan S1a 20, S3a 470, S4b 730, S6a 820, S9a 1560 + wave [14] f1596.
   stills:
     if: inputs.mode == 'stills'
     runs-on: ubuntu-24.04
@@ -108,10 +109,10 @@ jobs:
           if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
-      - name: Render 34 stills
+      - name: Render 40 stills
         env:
           REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
-        run: node scripts/london-bridge-arizona-stills-ci.mjs out/stills-v4s8 "1612,1597,914,837,237,173,600,616,416,430,150,510,512,519,526,560,1070,1650,1695,1700,1740,1400,1464,64,1148,1260,386,87,437,874,1311,1660,825,831"
+        run: node scripts/london-bridge-arizona-stills-ci.mjs out/stills-v4s8 "1612,1597,914,837,237,173,600,616,416,430,150,510,512,519,526,560,1070,1650,1695,1700,1740,1400,1464,64,1148,1260,386,87,437,874,1311,1660,825,831,20,470,730,820,1560,1596"
       - uses: actions/upload-artifact@v4
         with:
           name: london-bridge-arizona-stills

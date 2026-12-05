@@ -16,7 +16,7 @@ fs.mkdirSync(remTmp, { recursive: true });
 process.env.TEMP = process.env.TMP = process.env.REMOTION_TMP = remTmp;
 
 const outDir = path.resolve(process.argv[2] || "out/stills");
-const frames = (process.argv[3] || "1612,1597,914,837,237,173,600,616,416,430,150,510,512,519,526,560,1070,1650,1695,1700,1740,1400,1464,64,1148,1260,386,87,437,874,1311,1660,825,831")
+const frames = (process.argv[3] || "1612,1597,914,837,237,173,600,616,416,430,150,510,512,519,526,560,1070,1650,1695,1700,1740,1400,1464,64,1148,1260,386,87,437,874,1311,1660,825,831,20,470,730,820,1560,1596")
   .split(",").map(Number);
 fs.mkdirSync(outDir, { recursive: true });
 
