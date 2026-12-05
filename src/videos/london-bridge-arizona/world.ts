@@ -415,12 +415,13 @@ export class World {
     R.add(this.saleSign);
     // canal-digging dirt piles + trench east of the bridge (shot 8 only)
     {
-      // v4-§8 D8: timbunan DIRATAKAN (scale y 0,55, lebih lebar) + tekstur tanah dirtHD + batu
-      // granit di alas — v4 kerucut curam + datar #8a6a4a terbaca 2 piramida gelap di air (f1070)
+      // v4-§8r3: timbunan DITINGGIKAN (scale y 0,55→0,85 — sisi curam tangkap matahari,
+      // terbaca cokelat; r2: terlalu datar 0,57 m, menyatu dgn pelat abu-abu) + ubin
+      // tanah diperkasar (tile 1,5→4 — blotch cokelat ~1 m terlihat, spt quad r1)
       for (const [x, z, r] of [[18, 12, 1.3], [23, 15, 1.0], [14, 18, 0.9]] as const) {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(r, r * 0.8, 12), M.dirt);
-        cone.position.set(x, D0 + r * 0.22, z); // alas tetap di D0 setelah scale y 0,55
-        cone.scale.set(1.35, 0.55, 1.35);
+        cone.position.set(x, D0 + r * 0.34, z); // alas tetap di D0 setelah scale y 0,85
+        cone.scale.set(1.35, 0.85, 1.35);
         cone.castShadow = true; cone.receiveShadow = true;
         this.digPiles.add(cone);
         for (const [dx, dz, s] of [[0.9, 0.5, 0.45], [-0.8, 0.7, 0.38], [0.2, -0.95, 0.42]] as const) {
@@ -430,7 +431,7 @@ export class World {
           this.digPiles.add(rock);
         }
       }
-      const trench = new THREE.Mesh(boxGeo(V(10, 0, 6), V(40, D0 + 0.014, 20), 1.5), M.dirt); // v4-§8r2: tebing kanal PADAT (bukan pelat mengambang); z 6..20 menutup semua kerucut (z 12/15/18) + alasnya di garis air
+      const trench = new THREE.Mesh(boxGeo(V(10, 0, 6), V(40, D0 + 0.014, 20), 4), M.dirt); // v4-§8r2: tebing kanal PADAT (bukan pelat mengambang); z 6..20 menutup semua kerucut (z 12/15/18) + alasnya di garis air; v4-§8r3: tile 1,5→4 (blotch cokelat terlihat)
       trench.receiveShadow = true;
       this.digPiles.add(trench);
     }
