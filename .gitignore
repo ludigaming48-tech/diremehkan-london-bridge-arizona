@@ -7,3 +7,4 @@ remotion-tmp/
 *.mp4
 *.zip
 .DS_Store
+build/
