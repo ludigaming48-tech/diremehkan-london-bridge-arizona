@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import {
   Pen, bodyFront, bodySide, townsfolk, KID, FARMER, ENGINEER, MCCULLOCH,
-  fxBurst, fxCreak, fxRing, fxShadow, fxContact, fxPuff, fxStone, fxTruck, fxSection, fxCoin, fxCheck, fxRoute,
+  fxBurst, fxCreak, fxRing, fxShadow, fxContact, fxPuff, fxStone, fxTruck, fxSection, fxCoin, fxCheck, fxRoute, fxBeam, fxPlank,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -274,18 +274,23 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, { i: 4, o: FOLK[1], okey: "f1" }, 0.5, 38.5, "smile", 1, D0, { wave: 1, headTilt: 6 });
   } else if (id === 2) { // 1831: insinyur di atas dek mengangkat batu granit ("dibangun tahun 1831")
     const lift = t >= 10.65; // "dibangun" (words-v2)
-    stand(cam, t, out, ENG, 0, 0, lift ? "grin" : "neutral");
+    // v4-§8: ENG MENGANGKAT — wave:1 (lengan kanan terangkat ke batu) saat lift; v4 lengan turun (D5)
+    stand(cam, t, out, ENG, 0, 0, lift ? "grin" : "neutral", 1, D0, lift ? { wave: 1 } : {});
     if (lift) out.fx.push({ key: "stone-lift", cw: 300, ch: 300, draw: (p) => fxStone(p, "1831"), x: 0, y: D0 + 2.15, z: 0, w: 0.42, h: 0.42 });
-    stand(cam, t, out, WORK, -2.2, 2.5, "neutral", 1, D0, { prop: ["hammer", hammer(t)] }); // v4: pekerja MEMALU batu
+    stand(cam, t, out, WORK, -1.2, 1.8, "neutral", 1, D0, { prop: ["hammer", hammer(t)] }); // v4-§8: pekerja MEMALU batu (pindah ke dalam frame S2b)
     stand(cam, t, out, { i: 6, o: FOLK[0], okey: "f0" }, 2.2, -2.5, "smile");
   } else if (id === 3) { // TENGGELAM: insinyur ukur di tepi, warga khawatir; retak berdenyut di pilar ("tenggelam… tidak kuat")
     const alarm = t >= 16.49; // "tenggelam" — insinyur mengangkat tangan (alarm)
-    stand(cam, t, out, ENG, 2, 34, t >= 17.54 ? "pained" : "nervous", 1, D0, alarm ? { wave: 1 } : {});
+    // v4-§8 S3c (t≥17,53): ENG MENGUKUR retak — sidePose push ke pilar (mirror=true = menghadap
+    // screen-left = arah pilar dari kamera S3c; pose 0,6, tangan [560,850] masuk frame di 3,2 m)
+    if (t >= 17.53) sidePose(cam, t, out, ENG, 2, 34, "pained", "push", 0.6, true, [560, 850]);
+    else stand(cam, t, out, ENG, 2, 34, t >= 17.54 ? "pained" : "nervous", 1, D0, alarm ? { wave: 1 } : {});
     stand(cam, t, out, { i: 10, o: FOLK[0], okey: "f0" }, -3.7, 33.5, "stern");
     stand(cam, t, out, { i: 11, o: FOLK[2], okey: "f2" }, -1.1, 34.5, "nervous");
     stand(cam, t, out, { i: 12, o: FOLK[5], okey: "f5" }, 4.4, 33.8, "nervous");
     // v4: +3 warga khawatir di latar depan S3a (kiri-tengah frame)
-    stand(cam, t, out, { i: 19, o: FOLK[1], okey: "f1" }, -2.5, 36, "nervous");
+    // v4-§8 D7: wanita pink (−2,5, 36) TERPOTONG tepi kanan S3b (f510) → pindah (−3,2, 35,2), ke tengah frame
+    stand(cam, t, out, { i: 19, o: FOLK[1], okey: "f1" }, -3.2, 35.2, "nervous");
     stand(cam, t, out, { i: 20, o: FOLK[3], okey: "f3" }, -4.5, 37, "nervous");
     stand(cam, t, out, { i: 21, o: FOLK[4], okey: "f4" }, -0.5, 37.5, "stern");
     if (t >= 16.49) creakFx(t, [[-2.4, D0 - 2.5, 18], [2.4, D0 - 2.5, -18], [0, D0 - 3.5, 0]] as V3[], out, 0.9);
@@ -312,12 +317,20 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
       const su = q((t - 5.78) / 0.8, 30);
       out.fx.push({ key: `spark${su}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, su), x: 171, y: D0 + 2.5, z: 70, w: 0.8, h: 0.8 });
     }
-    // v4: cek $2.460.000 di atas peti (muncul begitu jabat tangan tersambung) + peta rute di latar
-    if (t >= 6.3) out.fx.push({ key: "check", cw: 500, ch: 300, draw: fxCheck, x: 171.2, y: D0 + 1.35, z: 69.2, w: 0.9, h: 0.54 });
+    // v4-§8: cek $2.460.000 DI ATAS kepala (muncul setelah spark selesai, t≥6,6) — D3: cek v4
+    // di (171,2, D0+1,35) menutupi kedua pria + tangan (tangan di ~D0+0,9, terhalang peti);
+    // di atas kepala (2,33–2,78 m) tangan + kedua wajah bebas; kartu deal mengambang = bahasa
+    // visual film (koin S4a melayang di D0+2,6, spark di D0+2,5)
+    if (t >= 6.6) out.fx.push({ key: "check", cw: 500, ch: 300, draw: fxCheck, x: 171.2, y: D0 + 2.55, z: 69.2, w: 0.75, h: 0.45 });
     out.fx.push({ key: "route", cw: 700, ch: 520, draw: fxRoute, x: 185, y: D0 + 2.4, z: 75, w: 5.0, h: 3.71 });
     const skept = t >= 8.8; // skeptis tertawa pada "kota gurun"
     stand(cam, t, out, { i: 15, o: FOLK[2], okey: "f2" }, 168.6, 68.5, skept ? "laugh" : "smile");
     stand(cam, t, out, { i: 16, o: FOLK[4], okey: "f4" }, 174.2, 68.8, skept ? "laugh" : "smile");
+    if (t < 5.77) { // v4-§8 D6: kru construction-yard — HANYA S5a (S5b = close-up jabat tangan)
+      stand(cam, t, out, WORK, 166, 63, "neutral", 1, D0, { prop: ["hammer", hammer(t)] }); // memalu di tumpukan papan
+      stand(cam, t, out, { i: 23, o: FOLK[0], okey: "f0" }, 172, 65, "grin", 1, D0, { wave: 1 }); // bawa papan di bahu
+      out.fx.push({ key: "plank-carry", cw: 320, ch: 110, draw: fxPlank, x: 172, y: D0 + 1.85, z: 65, w: 1.3, h: 0.45 });
+    }
   } else if (id === 6) { // PERJALANAN: truk melintasi gurun + pekerja memberi nomor pada batu
     const tx = 168 + Math.min(24, (t - 27.43) * 2.4); // truk berjalan +x pelan sepanjang shot
     out.fx.push({ key: "truck", cw: 600, ch: 300, draw: fxTruck, x: tx, y: D0 + 0.55, z: 60, w: 3.6, h: 1.8 });
@@ -333,11 +346,12 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
       // mundur (S7a), supaya label tidak mepet tepi frame
       out.fx.push({ key: "section", cw: 700, ch: 520, draw: fxSection, x: 0, y: D0 + 2.2, z: 6, w: 3.1, h: 2.30 });
     } else {
-      stand(cam, t, out, WORK, 1, 4, "neutral");
+      // v4-§8 [11]: pekerja MENEMPEL batu — lengan terangkat (wave:1) ke kartu batu di atasnya
+      stand(cam, t, out, WORK, 1, 4, "neutral", 1, D0, { wave: 1 });
       out.fx.push({ key: "stone-place", cw: 300, ch: 300, draw: (p) => fxStone(p, "247"), x: 1, y: D0 + 1.9, z: 4, w: 0.45, h: 0.45 });
       stand(cam, t, out, ENG, -2, 5, "smile");
       // v4: pekerja ke-3 mengangkat batu "248" (di atas kepala, seperti lift 1831)
-      stand(cam, t, out, { i: 22, o: FOLK[0], okey: "f0" }, 2.5, 5, "grin");
+      stand(cam, t, out, { i: 22, o: FOLK[0], okey: "f0" }, 2.5, 5, "grin", 1, D0, { wave: 1 });
       out.fx.push({ key: "stone-lift2", cw: 300, ch: 300, draw: (p) => fxStone(p, "248"), x: 2.5, y: D0 + 2.15, z: 5, w: 0.45, h: 0.45 });
     }
   } else if (id === 8) { // TANAH KERING + KANAL: jembatan di atas tanah kering, pekerja menggali -> air mengalir
@@ -359,15 +373,23 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     }
   } else if (id === 9) { // 1971: dibuka kembali — kerumunan di atas dek + McCulloch & insinyur
     deckCrowd(cam, t, out);
-    stand(cam, t, out, MAC, -2, 6, "laugh");
-    stand(cam, t, out, ENG, 2, -4, "laugh");
-  } else if (id === 10) { // TWIST: v4 — DUA pria di GURUN (papan ARIZONA + kaktus + pagar), lalu wide senja
-    stand(cam, t, out, ENG, 150.5, 50.5, "laugh", 1, D0, { wave: 1, headTilt: 6 });
-    stand(cam, t, out, MAC, 153, 52, "laugh", 1, D0, { wave: 1, headTilt: 6 });
-    // 4 warga di dek (hanya terbaca di wide senja S10b; di S10a mereka di belakang kamera → ter-cull frustum)
+    // v4-§8 [14]: MAC + ENG MELAMBAI saat sorak (t≥CHEER_T) — v4 hanya tertawa diam
+    const cheer = t >= CHEER_T ? { wave: 1, headTilt: 6 } : {};
+    stand(cam, t, out, MAC, -2, 6, "laugh", 1, D0, cheer);
+    stand(cam, t, out, ENG, 2, -4, "laugh", 1, D0, cheer);
+  } else if (id === 10) { // TWIST v4-§8: DUA insinyur MENGANGKAT balok granit DI ATAS JEMBATAN
+    // (§8-3 — v4 dua pria di gurun + papan ARIZONA tidak memenuhi twist; kamera S10a kini di dek)
+    // ENG (kiri, menghadap kanan) + MAC (kanan, menghadap kiri) push ke balok di antara mereka;
+    // balok naik 0→0,08 m selama S10a (lift); balok di z=−0,15 (di belakang pria, tangan di depannya)
+    const liftU = clamp01((t - 54.5) / 1.5);
+    sidePose(cam, t, out, ENG, -1.3, 0, "grin", "push", 0.6, false);
+    sidePose(cam, t, out, MAC, 1.3, 0, "grin", "push", 0.6, true);
+    out.fx.push({ key: `beam${q(liftU, 30)}`, cw: 780, ch: 200, draw: (p) => fxBeam(p), x: 0, y: D0 + 1.15 + 0.08 * liftU, z: -0.15, w: 2.6, h: 0.5 });
+    // 4 warga di dek (terbaca di wide senja S10b; di S10a: (1,5, 4) TERPOTONG tepi kanan —
+    // setengah-lebar frame di 7 m hanya 1,55 m — dipindah ke (1,5, −2), utuh di kedua shot)
     stand(cam, t, out, { i: 40, o: FOLK[0], okey: "f0" }, 1.5, -12, "smile");
     stand(cam, t, out, { i: 41, o: FOLK[2], okey: "f2" }, -1.5, -4, "smile");
-    stand(cam, t, out, { i: 42, o: FOLK[3], okey: "f3" }, 1.5, 4, "laugh");
+    stand(cam, t, out, { i: 42, o: FOLK[3], okey: "f3" }, 1.5, -2, "laugh");
     stand(cam, t, out, { i: 43, o: FOLK[5], okey: "f5" }, -1.5, 12, "smile");
   }
   return out;

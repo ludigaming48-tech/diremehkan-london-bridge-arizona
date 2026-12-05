@@ -951,8 +951,10 @@ export const fxCheck = (p: Pen) => {
   p.poly(rrect(10, 10, 490, 290, 16), "#fbf8f1", 8);
   p.poly(rrect(10, 10, 490, 290, 16), null, 6);
   g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = INK;
-  g.font = "bold 34px Arial, sans-serif"; g.fillText("BANK OF LONDON", 34, 52);
-  g.font = "30px Arial, sans-serif"; g.fillText("April 1968", 330, 52);
+  // v4-§8: "BANK OF LONDON" 34px + "April 1968" di x=330 TUMPANG TINDIH di f237
+  // ("LONDONApril 1968") — nama bank dikecilkan ke 28px, tanggal right-aligned di x=466
+  g.font = "bold 28px Arial, sans-serif"; g.fillText("BANK OF LONDON", 34, 52);
+  g.font = "26px Arial, sans-serif"; g.textAlign = "right"; g.fillText("April 1968", 466, 52); g.textAlign = "left";
   p.stroke([[34, 84], [466, 84]], 3, "#8a8378");
   g.font = "bold 58px Arial, sans-serif"; g.fillText("$2.460.000", 34, 140);
   g.font = "30px Arial, sans-serif"; g.fillText("Robert McCulloch", 34, 200);
@@ -1011,6 +1013,19 @@ export const fxApothecary = (p: Pen) => {
 };
 
 /** ---- London Bridge icons (floating props / diagram cards, billboarded) ---- */
+/** a long granite beam carried by two men, on a 780 x 200 canvas: pale granite + speckle +
+ *  a chiselled top edge and a darker foot (the twist prop, §8-3 — two engineers lift it
+ *  on the bridge deck, shot 10). Text-free: the beam is a prop, not a sign. */
+export const fxBeam = (p: Pen) => {
+  p.poly(rrect(14, 30, 766, 170, 14), "#c9bcaa", 10);
+  p.poly(rrect(14, 30, 766, 170, 14), null, 0);
+  // stone speckle + a chiselled top edge (light) + a shaded foot
+  for (const [x, y] of [[60, 70], [140, 110], [230, 60], [320, 130], [410, 70], [500, 120], [590, 65], [680, 115],
+    [100, 140], [260, 90], [460, 150], [640, 90], [180, 135], [360, 75], [550, 145], [720, 80]] as const)
+    p.dot(x, y, 4, "#a89c86");
+  p.stroke([[28, 44], [752, 44]], 5, "#e6dccd");
+  p.stroke([[28, 156], [752, 156]], 4, "#a89c86");
+};
 /** a numbered granite block on a 300 x 300 canvas: grey-beige stone + big ink number (the stones were
  *  numbered one by one before the bridge was taken apart). `label` is the stone's number. */
 export const fxStone = (p: Pen, label: string) => {
@@ -1060,10 +1075,18 @@ export const fxSection = (p: Pen) => {
   // deck slab on top
   p.poly(rrect(80, 62, 620, 102, 8), "#8a8378", 9);
   p.stroke([[96, 82], [604, 82]], 4, "#b9b3a8");
-  // concrete core (centre) — grey + aggregate speckle
+  // concrete core (centre) — grey + aggregate speckle + PORES (v4-§8: v4 hanya 7 dot,
+  // inti beton terbaca datar; pori = lubang kecil gelap/terang + 3 pit dalam + retak rambut)
   p.poly(rrect(270, 102, 430, 372, 6), "#9a9a9a", 9);
-  for (const [x, y] of [[300, 150], [350, 200], [400, 160], [320, 280], [380, 320], [410, 240], [300, 340]] as const)
-    p.dot(x, y, 6, "#6f6f6f");
+  for (const [x, y, r, dark] of [
+    [300, 150, 6, 1], [350, 200, 6, 1], [400, 160, 6, 1], [320, 280, 6, 1], [380, 320, 6, 1], [410, 240, 6, 1], [300, 340, 6, 1],
+    [288, 190, 4, 1], [330, 130, 4, 1], [368, 260, 4, 1], [402, 300, 4, 1], [310, 230, 4, 0], [345, 340, 4, 0], [395, 120, 4, 0],
+    [285, 310, 3, 1], [325, 175, 3, 1], [360, 300, 3, 1], [390, 190, 3, 0], [415, 270, 3, 1], [305, 125, 3, 0], [340, 215, 3, 1],
+    [375, 145, 3, 0], [295, 260, 3, 1], [355, 335, 3, 0], [405, 210, 3, 1], [318, 295, 3, 0], [382, 115, 3, 1],
+  ] as const) p.dot(x, y, r, dark ? "#5a5a5a" : "#c4c4c4");
+  for (const [x, y, r] of [[335, 165, 9], [385, 285, 8], [310, 320, 7]] as const) p.ell(x, y, r, r * 0.8, "#4f4f4f", 0);
+  p.stroke([[290, 210], [305, 240], [298, 265]], 2, "rgba(90,90,90,0.6)");
+  p.stroke([[400, 130], [388, 155], [396, 180]], 2, "rgba(90,90,90,0.6)");
   // granite skin (sides) — light blocks, staggered mortar joints
   for (const [x0, x1] of [[80, 270], [430, 620]] as const) {
     p.poly(rrect(x0, 102, x1, 372, 6), "#c9bcaa", 9);

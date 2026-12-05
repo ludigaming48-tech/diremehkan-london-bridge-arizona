@@ -605,6 +605,38 @@ export const sandHD = () => ctex("sandHD", 1024, 1024, (g, r) => {
   }
 });
 
+/** Dug-out canal earth (v4-§8 D8): dark spoil-heap dirt, NOT the flat #8a6a4a that rendered
+ *  almost black-brown in golden light (f1070: 2 dark pyramids in flat blue water). Warm
+ *  brown base + tone drift + clods + grit + a few granite flecks, so the spoil heaps read as
+ *  DIRT, not abstract geometry. Same helpers as sandHD (blotch / wrap2 / U / pick / TAU). */
+export const dirtHD = () => ctex("dirtHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#8a6a4a"; g.fillRect(0, 0, S, S);
+  // broad tone drift (dug earth is never one brown)
+  for (let i = 0; i < 16; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 260), light = r() > 0.45;
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "168,130,92" : "110,84,58", light ? 0.22 : 0.26));
+  }
+  // clods: angular lumps, umber / dark loam / pale dry earth
+  for (let i = 0; i < 300; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 4, 14), ry = rx * U(r, 0.5, 0.85);
+    const col = pick(r, ["#6e5138", "#7d5f43", "#9c7a54", "#5a4128", "#a8895f"]);
+    wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+      g.fillStyle = col; g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
+      g.fillStyle = "rgba(210,180,130,0.16)"; g.beginPath(); g.ellipse(xx - rx * 0.25, yy - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 600; i++) { // fine grit + a few pale granite flecks (spoil from the bridge stone)
+    g.fillStyle = pick(r, ["rgba(70,50,30,0.35)", "rgba(190,160,115,0.30)", "rgba(200,190,170,0.35)"]);
+    g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 0.8, 2.4), 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 18; i++) { // dry root / straw flecks
+    const x = U(r, 0, S), y = U(r, 0, S), a = U(r, 0, Math.PI);
+    g.strokeStyle = "rgba(150,120,70,0.55)"; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * U(r, 6, 14), y + Math.sin(a) * U(r, 6, 14)); g.stroke();
+  }
+});
+
 /** Burlap cement sack: woven tan + dark CEMENT stencil (per-object texture, v4 — L 05:32 "Detail tekstur
  *  visual Objek": tiap permukaan/benda bertekstur, bukan bidang datar polos). */
 export const sackTex = () => ctex("sackTex", 256, 256, (g, r) => {
@@ -776,8 +808,8 @@ export const waterMarks = (key: string, nCrest: number, nGlint: number) => ctex(
   }
   g.globalCompositeOperation = "source-over";
 });
-export const waterNear = () => waterMarks("near", 28, 5);  // ~0.3 % crest area
-export const waterFar = () => waterMarks("far", 220, 30);  // ~2.5 % crest + glints, at 40 m tiles
+export const waterNear = () => waterMarks("near", 60, 10);  // v4-§8: 28→60 crest (~0.3 % → ~0.7 %) — air v4 terbaca bidang biru datar
+export const waterFar = () => waterMarks("far", 320, 45);  // v4-§8: 220→320 crest, 30→45 glint, at 40 m tiles
 
 /** Cloud sprite, 1024 x 512, three painted tones and a flat soft bottom, no outline.
  *  Ref cumulus: lit crown #f1f6fc-#fbfafd (L* 96-98, warm in haze #faedd7), mid #dadae9-#e5edf9, lavender-blue

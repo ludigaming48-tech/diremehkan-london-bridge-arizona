@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { Batch, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, ctex, stoneHD, cobbleHD, grassHD, sandHD, planksHD, sackTex, waterNear, waterFar, cloudHD } from "./paint";
+import { bed, ctex, stoneHD, cobbleHD, grassHD, sandHD, planksHD, sackTex, waterNear, waterFar, cloudHD, beamHD, dirtHD } from "./paint";
 import { Pen } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
@@ -169,14 +169,14 @@ export class World {
     M.granite = lam("graniteHD", () => ({ map: stoneHD("graniteHD", ["#b9b3a8", "#a8a29a", "#c4beb2", "#9d978c"], "#8a8378") }));
     // iron: a coloured dark (navy, L* 16-22 in shade, never black) with one soft metal highlight (lighting.md 9.3)
     M.iron = twoTone(new THREE.MeshPhongMaterial({ color: "#3d414c", specular: "#8a8a8a", shininess: 60 }), 0.15);
-    M.wood = lam("wood", () => ({ map: beam() }));
+    M.wood = lam("woodHD", () => ({ map: beamHD() })); // v4-§8: beam() lama → beamHD (serat + sambungan)
     M.bed = lam("bed", () => ({ map: bed() }));
     M.sand = lam("sand", () => ({ map: sandHD() })); // v4: textured sand (was flat #e2c992 — the "empty orange ground")
     M.road = lam("road", () => ({ map: sandHD(), color: "#b98d5f" })); // sandHD tinted darker for the desert road
     M.planks = lam("planksHD", () => ({ map: planksHD() })); // v4: crate / water-tower tank (was flat wood)
     M.cactus = lam("cactus", () => ({ color: "#4f7d3c" }));
     M.sack = lam("sack", () => ({ map: sackTex() })); // v4: burlap cement sack, CEMENT stencil
-    M.dirt = lam("dirt", () => ({ color: "#8a6a4a" }));
+    M.dirt = lam("dirtHD", () => ({ map: dirtHD() })); // v4-§8: tanah galian bertekstur (was flat #8a6a4a — piramida gelap f1070)
     M.lamp = lam("lamp", () => ({ color: "#ffe2b0", emissive: "#ff9a3c", emissiveIntensity: 0.5 }));
     for (const s of [-1, 1]) {
       const zn = s * 30, zf = s * 900;
@@ -347,6 +347,24 @@ export class World {
       cb.add(boxGeo(V(171.9, D0, 68.9), V(172.5, D0 + 0.55, 69.5), 2), M.planks);
       cb.build(R);
     }
+    // v4-§8 D6: construction-yard cluster di sightline S5a — gurun kosong di f150 (bidang oranye
+    // datar ~60% frame) diisi tumpukan papan + rangka rumah setengah jadi + gerobak; 2 pekerja
+    // ditambah di cast.ts (t<5,77, hanya S5a). Statis (terlihat juga di latar S6a/S4b — wajar:
+    // ini halaman konstruksi di tepi jalan gurun, bukan prop khusus shot).
+    {
+      const cy = new Batch();
+      cy.add(boxGeo(V(165.2, D0, 61.7), V(166.8, D0 + 0.18, 62.3), 2), M.planks); // tumpukan papan lapis 1
+      cy.add(boxGeo(V(165.4, D0 + 0.18, 61.8), V(166.6, D0 + 0.36, 62.2), 2), M.planks); // lapis 2
+      cy.add(boxGeo(V(165.5, D0 + 0.36, 61.9), V(166.5, D0 + 0.54, 62.1), 2), M.planks); // lapis 3
+      for (const [px, pz] of [[173.2, 66], [174.8, 66], [173.2, 67.6], [174.8, 67.6]] as const) // rangka rumah: 4 tiang
+        cy.add(boxGeo(V(px - 0.06, D0, pz - 0.06), V(px + 0.06, D0 + 2.4, pz + 0.06), 1), M.wood);
+      cy.add(boxGeo(V(173.2, D0 + 2.4, 65.94), V(174.8, D0 + 2.55, 66.06), 1), M.wood); // balok atas (z=66)
+      cy.add(boxGeo(V(173.2, D0 + 2.4, 67.54), V(174.8, D0 + 2.55, 67.66), 1), M.wood); // balok atas (z=67,6)
+      cy.add(boxGeo(V(173.94, D0 + 2.4, 66), V(174.06, D0 + 2.55, 67.6), 1), M.wood); // balok silang
+      cy.build(R);
+      const cart = kitClone(kit, "cart", 1.1); // gerobak Kenney di tepi jalan (162, 58)
+      if (cart) { cart.position.set(162, D0, 58); cart.rotation.y = -0.5; R.add(cart); }
+    }
     // route-board posts (the fxRoute board hangs between them, shot 5)
     for (const px of [183.2, 186.8]) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), M.wood);
@@ -385,21 +403,32 @@ export class World {
     const saleBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.04),
       new THREE.MeshBasicMaterial({ map: saleTex, color: 0xe6e6e6 }));
     saleBoard.layers.set(NOINK);
-    saleBoard.position.set(5, D0 + 1.62, 40); saleBoard.rotation.y = Math.PI;
+    // v4-§8 D4: rot.y=π menghadap utara, menjauhi kamera S4a (z=48) — yang terlihat = punggung
+    // kayu kosong (f600). rot.y=0 menghadap selatan (kamera); saleBack + tiang ke z=39,96.
+    saleBoard.position.set(5, D0 + 1.62, 40); saleBoard.rotation.y = 0;
     const saleBack = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.1, 0.06), M.wood);
-    saleBack.position.set(5, D0 + 1.62, 40.04);
+    saleBack.position.set(5, D0 + 1.62, 39.96);
     this.saleSign.add(saleBoard, saleBack);
-    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.15, 0.12), M.wood); p.position.set(5 + s * 0.52, D0 + 1.07, 40.07); this.saleSign.add(p); }
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.15, 0.12), M.wood); p.position.set(5 + s * 0.52, D0 + 1.07, 39.96); this.saleSign.add(p); }
     this.saleSign.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
     this.saleSign.visible = false;
     R.add(this.saleSign);
     // canal-digging dirt piles + trench east of the bridge (shot 8 only)
     {
-      const dirt = new THREE.MeshLambertMaterial({ color: "#8a6a4a" });
+      // v4-§8 D8: timbunan DIRATAKAN (scale y 0,55, lebih lebar) + tekstur tanah dirtHD + batu
+      // granit di alas — v4 kerucut curam + datar #8a6a4a terbaca 2 piramida gelap di air (f1070)
       for (const [x, z, r] of [[18, 12, 1.3], [23, 15, 1.0], [14, 18, 0.9]] as const) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, r * 0.8, 12), dirt);
-        cone.position.set(x, D0 + r * 0.4, z); cone.castShadow = true; cone.receiveShadow = true;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, r * 0.8, 12), M.dirt);
+        cone.position.set(x, D0 + r * 0.22, z); // alas tetap di D0 setelah scale y 0,55
+        cone.scale.set(1.35, 0.55, 1.35);
+        cone.castShadow = true; cone.receiveShadow = true;
         this.digPiles.add(cone);
+        for (const [dx, dz, s] of [[0.9, 0.5, 0.32], [-0.8, 0.7, 0.26], [0.2, -0.95, 0.28]] as const) {
+          const rock = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.7, s), M.granite);
+          rock.position.set(x + dx * r, D0 + s * 0.3, z + dz * r);
+          rock.rotation.y = (x * 7 + z * 13 + dx * 31) % 1.2;
+          this.digPiles.add(rock);
+        }
       }
       const trench = new THREE.Mesh(quadUp(10, 40, 6, 12, 7.5, 1.5, 0.014), M.dirt);
       trench.receiveShadow = true;

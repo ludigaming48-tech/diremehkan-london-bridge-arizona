@@ -32,13 +32,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1748 frame"
+        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1748 frame; stills = 34 still §8 gate (D1-D8 + cut baru + persentil H1)"
         required: true
         default: test
         type: choice
         options:
           - test
           - full
+          - stills
 
 permissions:
   contents: read
@@ -77,6 +78,44 @@ jobs:
         with:
           name: london-bridge-arizona-test
           path: out/demo/frames-london-bridge-arizona-test
+          retention-days: 5
+
+  # ---- Mode stills: 1 job, 34 still §8 gate (stills-first sebelum FULL — L 2026-12-03 07:28) ----
+  # Frame: S9b 1612,1597 | S6b 914,837 | S5b 237,173 | S4a 600,616 | S2b 416,430 | S5a 150 |
+  #   S3b 510, S3b2 512,519, S3c 526,560 | S8a 1070 | S10 1650,1695,1700,1740 | S7 1400,1464 |
+  #   S1b 64 | S8b 1148,1260 | S2a 386 | H1 persentil 87,437,874,1311,1660 | S6a2 825,831.
+  stills:
+    if: inputs.mode == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render 34 stills
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: node scripts/london-bridge-arizona-stills-ci.mjs out/stills-v4s8 "1612,1597,914,837,237,173,600,616,416,430,150,510,512,519,526,560,1070,1650,1695,1700,1740,1400,1464,64,1148,1260,386,87,437,874,1311,1660,825,831"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: london-bridge-arizona-stills
+          path: out/stills-v4s8
           retention-days: 5
 
   # ---- Mode full: 10 job paralel, 1748 frame (satu per rentang) ----
