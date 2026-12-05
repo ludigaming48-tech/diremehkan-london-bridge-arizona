@@ -276,14 +276,14 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     const lift = t >= 10.65; // "dibangun" (words-v2)
     // v4-§8: ENG MENGANGKAT — wave:1 (lengan kanan terangkat ke batu) saat lift; v4 lengan turun (D5)
     stand(cam, t, out, ENG, 0, 0, lift ? "grin" : "neutral", 1, D0, lift ? { wave: 1 } : {});
-    if (lift) out.fx.push({ key: "stone-lift", cw: 300, ch: 300, draw: (p) => fxStone(p, "1831"), x: 0, y: D0 + 2.15, z: 0, w: 0.42, h: 0.42 });
-    stand(cam, t, out, WORK, -1.2, 1.8, "neutral", 1, D0, { prop: ["hammer", hammer(t)] }); // v4-§8: pekerja MEMALU batu (pindah ke dalam frame S2b)
+    if (lift) out.fx.push({ key: "stone-lift", cw: 300, ch: 300, draw: (p) => fxStone(p, "1831"), x: 0, y: D0 + 2.15, z: 0, w: 0.5, h: 0.5 }); // v4-§8r2: batu 0,42→0,5 (lebih terbaca; tetap di atas kepala)
+    stand(cam, t, out, WORK, -1.2, -1.5, "neutral", 1, D0, { prop: ["hammer", hammer(t)] }); // v4-§8r2: pekerja MEMALU batu (di samping ENG, utuh di frame S2b)
     stand(cam, t, out, { i: 6, o: FOLK[0], okey: "f0" }, 2.2, -2.5, "smile");
   } else if (id === 3) { // TENGGELAM: insinyur ukur di tepi, warga khawatir; retak berdenyut di pilar ("tenggelam… tidak kuat")
     const alarm = t >= 16.49; // "tenggelam" — insinyur mengangkat tangan (alarm)
     // v4-§8 S3c (t≥17,53): ENG MENGUKUR retak — sidePose push ke pilar (mirror=true = menghadap
     // screen-left = arah pilar dari kamera S3c; pose 0,6, tangan [560,850] masuk frame di 3,2 m)
-    if (t >= 17.53) sidePose(cam, t, out, ENG, 2, 34, "pained", "push", 0.6, true, [560, 850]);
+    if (t >= 17.53) sidePose(cam, t, out, ENG, 2, 34, "pained", "push", 0.6, true, [520, 550]); // v4-§8r2: tangan horizontal setinggi dada ke arah pilar (bukan [560,850] ke bawah → sudut frame)
     else stand(cam, t, out, ENG, 2, 34, t >= 17.54 ? "pained" : "nervous", 1, D0, alarm ? { wave: 1 } : {});
     stand(cam, t, out, { i: 10, o: FOLK[0], okey: "f0" }, -3.7, 33.5, "stern");
     stand(cam, t, out, { i: 11, o: FOLK[2], okey: "f2" }, -1.1, 34.5, "nervous");
@@ -293,7 +293,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, { i: 19, o: FOLK[1], okey: "f1" }, -3.2, 35.2, "nervous");
     stand(cam, t, out, { i: 20, o: FOLK[3], okey: "f3" }, -4.5, 37, "nervous");
     stand(cam, t, out, { i: 21, o: FOLK[4], okey: "f4" }, -0.5, 37.5, "stern");
-    if (t >= 16.49) creakFx(t, [[-2.4, D0 - 2.5, 18], [2.4, D0 - 2.5, -18], [0, D0 - 3.5, 0]] as V3[], out, 0.9);
+    if (t >= 16.49) creakFx(t, [[-2.95, D0 - 2.5, 18], [2.4, D0 - 2.5, -18], [0, D0 - 3.5, 0]] as V3[], out, 0.9); // v4-§8r2: retak 1 pindah ke muka BARAT pier (di (-2,4,18) ia DI DALAM pier = tak terlihat dari mana pun)
   } else if (id === 4) { // DIJUAL: papan DIJUAL di alun-alun -> CUT: McCulloch di gurun ("April 1968… membelinya")
     if (t < 21.66) { // CUT pada "April" (McCulloch muncul)
       const point = t >= 20.10; // warga menunjuk papan + koin pada "dijual"

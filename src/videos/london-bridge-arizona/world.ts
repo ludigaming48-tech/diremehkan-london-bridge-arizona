@@ -423,14 +423,14 @@ export class World {
         cone.scale.set(1.35, 0.55, 1.35);
         cone.castShadow = true; cone.receiveShadow = true;
         this.digPiles.add(cone);
-        for (const [dx, dz, s] of [[0.9, 0.5, 0.32], [-0.8, 0.7, 0.26], [0.2, -0.95, 0.28]] as const) {
+        for (const [dx, dz, s] of [[0.9, 0.5, 0.45], [-0.8, 0.7, 0.38], [0.2, -0.95, 0.42]] as const) {
           const rock = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.7, s), M.granite);
           rock.position.set(x + dx * r, D0 + s * 0.3, z + dz * r);
-          rock.rotation.y = (x * 7 + z * 13 + dx * 31) % 1.2;
+          rock.rotation.y = (x * 7 + z * 13 + dx * 31) % 1.2; rock.rotation.x = 0.25; rock.rotation.z = -0.15; // v4-§8r2: batu lebih besar + miring multi-sumbu (bukan papan datar)
           this.digPiles.add(rock);
         }
       }
-      const trench = new THREE.Mesh(quadUp(10, 40, 6, 12, 7.5, 1.5, 0.014), M.dirt);
+      const trench = new THREE.Mesh(boxGeo(V(10, 0, 6), V(40, D0 + 0.014, 20), 1.5), M.dirt); // v4-§8r2: tebing kanal PADAT (bukan pelat mengambang); z 6..20 menutup semua kerucut (z 12/15/18) + alasnya di garis air
       trench.receiveShadow = true;
       this.digPiles.add(trench);
     }

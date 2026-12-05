@@ -120,7 +120,7 @@ const S2b = (f: number) => dolly([2.2, D0 + 0.6, 9], [0, D0 + 2.6, 0], pushK(f, 
 // shot 3 (sinking, day): bridge end + bank, engineer measuring, worried townsfolk -> CU worried villager -> CU engineer
 const S3a = (f: number) => dolly([-7, D0 + 2, 46], [0, D0 + 1, 32], pushK(f, 447, 0.0025), { fov: 42 });
 // v4-§8: S3b2 CUT f512 — CU retak di pilar (klaster cepat 495/512/526 bersama S3b+S3c)
-const S3b2 = (f: number) => dolly([-1, D0 + 1.0, 26], [-2.4, D0 - 1.0, 18], pushK(f, 512, 0.0025), { fov: 30 });
+const S3b2 = (f: number) => dolly([-8, D0 - 0.5, 22], [-2.95, D0 - 2.5, 18], pushK(f, 512, 0.0025), { fov: 30 }); // v4-§8r2: kamera di BARAT di atas air, menatap muka barat pier (retak kini di sana, bukan di dalam pier)
 // v4: S3b mundur (z 38→41) + look ke pilar (z 33→28) supaya retak di pilar terbaca di belakang warga
 const S3b = (f: number) => dolly([-4.5, D0 + 2.0, 41], [-1.5, D0 + 1.0, 28], pushK(f, 495, 0.002), { fov: 34 });
 // v4-§8: S3c CU insinyur MENGUKUR retak — kamera 3,2 m (bukan 2,3 m: di 2,3 m tangan push
@@ -137,13 +137,13 @@ const S5a = (f: number) => dolly([150, D0 + 5, 48], [185, D0 + 1.5, 72], pushK(f
 const S5b = (f: number) => dolly([168, D0 + 2.1, 65], [171.2, D0 + 1.4, 70], pushK(f, 173, 0.002, 0.005, 30), { fov: 38 });
 // shot 6 (journey, day desert): wide desert road — truck + workers + numbered stones -> CU numbered stone
 // v4-§8: S6a2 CUT f825 — CU truk (klaster cepat 813/825/837 bersama S6a+S6b); tx ikut truk
-const S6a2 = (f: number) => { const tx = 168 + Math.min(24, (T(f) - 27.43) * 2.4); return dolly([tx - 2.5, D0 + 1.2, 56.5], [tx + 0.3, D0 + 0.8, 60], pushK(f, 825, 0.0025), { fov: 36 }); };
+const S6a2 = (f: number) => { const tx = 168 + Math.min(24, (T(f) - 27.43) * 2.4); return dolly([tx - 3.5, D0 + 1.6, 55.5], [tx + 0.3, D0 + 0.9, 60], pushK(f, 825, 0.0025), { fov: 36 }); }; // v4-§8r2: mundur 1 m (bak + FRAGILE + roda utuh)
 // v4: S6a TRACKING — kamera mengikuti truk (x = tx-7, z 52), bukan wide statis
 const S6a = (f: number) => { const tx = 168 + Math.min(24, (T(f) - 27.43) * 2.4); return dolly([tx - 7, D0 + 3, 52], [tx, D0 + 1, 60], pushK(f, 813, 0.002), { fov: 44 }); };
 // v4-§8: S6b EXTREME CU batu bernomor — kamera MENUNDUK ke batu (D2: v4 memandang lurus di
 // 1,2 m, batu di tanah 0,03–0,53 m jatuh di bawah frame; pekerja tetap di (180, 61,5),
 // di belakang batu dari sudut ini, torso + palu terbaca di atas/di belakang batu)
-const S6b = (f: number) => dolly([179.2, D0 + 1.7, 58.2], [180, D0 + 0.35, 60.5], pushK(f, 837, 0.0025), { fov: 36 });
+const S6b = (f: number) => dolly([178.2, D0 + 2.6, 56.6], [180, D0 + 1.2, 60.5], pushK(f, 837, 0.0015), { fov: 40 }); // v4-§8r2: mundur+naik+lebar+rate 0,0015 — kepala (12%H f837 / 8,5%H f914) + batu (83%H / 90%H) masuk frame; kamera bersih dari truk (tx 175,3 di f914)
 // shot 7 (pivot, day): CU of the cross-section card (GRANIT vs BETON BARU) -> worker placing a granite block on the deck
 // v4: S7a mundur 1.5 m + fov 36→38 (kartu 3.1 m + tumpukan foreground muat tanpa label mepet tepi)
 const S7a = (f: number) => dolly([0, D0 + 2.4, 16.5], [0, D0 + 2.2, 6], pushK(f, 1283, 0.002), { fov: 38 });
@@ -152,7 +152,7 @@ const S7b = (f: number) => dolly([5, D0 + 2.2, 12], [1, D0 + 1.4, 4], pushK(f, 1
 const S8a = (f: number) => dolly([34, D0 + 3.5, 22], [0, D0 + 2, 0], pushK(f, 992, 0.002), { fov: 46 });
 // v4: S8b lebih rendah (D0+1.6→D0+1.2) + fov 42→44 — "low over water". CATATAN: rencana "[18,1.2,44]" dibaca
 // sebagai D0+1.2 — y=1.2 absolut akan menenggelamkan kamera 4,8 m DI BAWAH tanah (D0=6) di z=44.
-const S8b = (f: number) => dolly([18, D0 + 1.2, 44], [0, D0 + 1, 0], pushK(f, 1148, 0.002), { fov: 44 });
+const S8b = (f: number) => dolly([8, D0 + 1.2, 28], [0, D0 - 1, 0], pushK(f, 1148, 0.002), { fov: 44 }); // v4-§8r2: kamera maju ke atas kanal + geser barat (x 18→8) — ketiga cincin air masuk frame (dari x=18, cincin (2,4)/(-2,-8) terhalang tebing box); tebing kanal di kanan
 // shot 9 (1971, day): wide bridge + crowd on the deck, flags -> CU cheering townsfolk on the deck
 const S9a = (f: number) => dolly([12, D0 + 6, 52], [0, D0 + 2, 0], pushK(f, 1518, 0.0016), { fov: 48 });
 // v4-§8: S9b GROUND-LEVEL di atas dek — kamera PINDAH ke (−0,14, −6,94) (D1: kamera v4
@@ -161,7 +161,7 @@ const S9a = (f: number) => dolly([12, D0 + 6, 52], [0, D0 + 2, 0], pushK(f, 1518
 // Look ke PUSAT anak (D0+0,9), bukan kepala: frame 1,58 m di 2,3 m; anak 1,56 m + hop 0,18 m
 // hanya muat bila frame berpusat di tengah anak (kaki menyentuh tepi bawah saat diam, utuh
 // saat melompat; wajah ~15% — aksi lompat diprioritaskan atas angka wajah 20%).
-const S9b = (f: number) => dolly([-0.14, D0 + 0.5, -6.94], [-1.5, D0 + 0.9, -8.8], pushK(f, 1597, 0.0025), { fov: 38 });
+const S9b = (f: number) => dolly([-0.14, D0 + 0.5, -6.94], [-1.5, D0 + 0.87, -8.8], pushK(f, 1597, 0.0025), { fov: 42 }); // v4-§8r2: fov 38→42 + look 0,87 — kaki saat diam + kepala saat hop muat (frame 1,77 m)
 // shot 10 (twist, golden): v4-§8 — DUA insinyur MENGANGKAT balok granit DI ATAS JEMBATAN
 // (§8-3: twist wide HARUS menunjukkan 2 orang mengangkat balok di atas jembatan; v4 dua pria
 // di gurun + papan ARIZONA tidak memenuhi) -> CUT f1695 ke wide senja (framing v3)
@@ -250,7 +250,7 @@ export const DOF: Dof[] = [
   { f: 386, dur: 20, cInf: 10, focus: eyesAt(0, 0) }, // engineer + granite block
   { f: 447, cInf: 0 }, // sinking wide
   { f: 495, cInf: 14, focus: eyesAt(-1.5, 33) }, // worried villager CU
-  { f: 512, cInf: 14, focus: () => [-2.4, D0 - 1.0, 18] }, // v4-§8: crack CU (S3b2)
+  { f: 512, cInf: 14, focus: () => [-2.95, D0 - 2.5, 18] }, // v4-§8r2: crack CU — retak di muka barat pier
   { f: 526, cInf: 14, focus: eyesAt(2, 34) }, // engineer CU
   { f: 582, cInf: 0 }, // square + DIJUAL sign wide
   { f: 650, cInf: 10, focus: eyesAt(172, 70) }, // McCulloch in the desert
@@ -258,7 +258,7 @@ export const DOF: Dof[] = [
   { f: 173, dur: 24, cInf: 12, focus: eyesAt(171.2, 70) }, // handshake MS (v4: fokus di titik jabat)
   { f: 813, cInf: 0 }, // journey wide
   { f: 825, cInf: 12, focus: (f) => { const tx = 168 + Math.min(24, (T(f) - 27.43) * 2.4); return [tx, D0 + 0.9, 60]; } }, // v4-§8: truck CU (S6a2)
-  { f: 837, cInf: 12, focus: () => [180, D0 + 0.3, 60] }, // numbered stone CU (v4-§8: fokus ke batu, bukan 1,0 m)
+  { f: 837, cInf: 12, focus: () => [180, D0 + 0.6, 60] }, // numbered stone CU (v4-§8r2: fokus tengah batu+pekerja)
   { f: 1283, cInf: 10, focus: () => [0, D0 + 2.2, 6] }, // cross-section card
   { f: 1464, cInf: 12, focus: eyesAt(1, 4) }, // worker placing the block
   { f: 992, cInf: 0 }, // dry-land bridge side wide
